@@ -244,6 +244,10 @@
       "types": "./src/providerSubProviders.ts",
       "default": "./src/providerSubProviders.ts"
     },
+    "./ideavo": {
+      "types": "./src/ideavo/index.ts",
+      "default": "./src/ideavo/index.ts"
+    },
     "./voice-input": {
       "types": "./src/voice-input/index.ts",
       "default": "./src/voice-input/index.ts"

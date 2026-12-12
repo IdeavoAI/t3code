@@ -23163,5 +23163,18 @@
   "56a3cb02e961194c": "Aún no hay subagentes",
   "1108860eb12b1a2c": "Abrir los paneles de subagentes, pull requests y cambios de forma proactiva",
   "5343a6d5a58c9fee": "Abre primero los subagentes activos y las pull requests vinculadas. Si no hay, abre Cambios cuando se editan al menos 3 archivos o 50 líneas.",
-  "03f05e395eb0ecad": "proactivo abrir automáticamente subagentes agentes diff pull request pr panel derecho agente finalización"
+  "03f05e395eb0ecad": "proactivo abrir automáticamente subagentes agentes diff pull request pr panel derecho agente finalización",
+  "ce5c81ba633b2694": "No se pudo iniciar sesión en Ideavo. Inténtalo de nuevo.",
+  "6f60787f60ac8f2d": "Termina de iniciar sesión en el navegador y luego vuelve aquí.",
+  "196627ed37013cb0": "Inicia sesión con tu cuenta de Ideavo para usar estos modelos.",
+  "c1d8acc5378d1527": "Iniciar sesión con Ideavo",
+  "95a5ff34979c6956": "No se pudo cerrar la sesión de Ideavo. Inténtalo de nuevo.",
+  "83f32e7c7907ddc2": ["Sesión iniciada como ", ["email"]],
+  "03e388e42316ea96": "Modelos de Ideavo",
+  "508d267bc907e2e3": "Los modelos de Ideavo están listos en el selector de modelos.",
+  "f0660d2558f26bfe": "Inicia sesión con tu cuenta de Ideavo para usar los modelos de Ideavo.",
+  "505a2a9deaa8fa0e": "Cerrar sesión",
+  "2f6d26635f036420": "Usar modelos de Ideavo",
+  "8c3cd5db1f9c4a7f": "Abrir de nuevo",
+  "7101782fd38c15a4": "Inicia sesión en Ideavo para usar este modelo"
 }

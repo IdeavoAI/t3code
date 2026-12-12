@@ -4,6 +4,7 @@ import {
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
   AuthOrchestrationReadScope,
+  IDEAVO_DRIVER_KIND,
 } from "@t3tools/contracts";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -102,6 +103,7 @@ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
+import { IdeavoAccountRow } from "./IdeavoAccountRow";
 import { ProviderInstanceCard } from "./ProviderInstanceCard";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
@@ -817,6 +819,9 @@ export function EnvironmentProviderSettings({
     }
   }
 
+  const ideavoIndex = rows.findIndex((row) => row.driver === IDEAVO_DRIVER_KIND);
+  if (ideavoIndex > 0) rows.unshift(...rows.splice(ideavoIndex, 1));
+
   const targetInstanceMissing =
     targetInstanceId !== undefined &&
     selectedInstanceId === targetInstanceId &&
@@ -1407,7 +1412,9 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
+        mode === "editor" && !readOnly && driver === IDEAVO_DRIVER_KIND ? (
+          <IdeavoAccountRow environmentId={environmentId} />
+        ) : mode === "editor" && driver === "antigravity" ? (
           <ProviderSetupSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}
@@ -1485,7 +1492,7 @@ function ProviderInstanceRow({
           : undefined
       }
       headerAction={
-        mode === "editor" && isDefault && isDirty ? (
+        mode === "editor" && isDefault && isDirty && driver !== IDEAVO_DRIVER_KIND ? (
           <SettingResetButton
             ariaLabel={gt`Reset ${{ provider: resetLabel }} provider settings to default`}
             onClick={() => actions.resetDefaultInstance(driver)}

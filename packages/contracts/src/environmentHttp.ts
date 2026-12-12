@@ -67,6 +67,7 @@ import {
   ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
+import { IdeavoAccount, IdeavoSignIn, IdeavoSignInError, IdeavoSignInRequest } from "./ideavo.ts";
 import {
   CloudSpeechApiKey,
   CloudSpeechError,
@@ -1153,6 +1154,31 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
     }).middleware(EnvironmentAuthenticatedAuth),
   ) {}
 
+class EnvironmentIdeavoHttpApi extends HttpApiGroup.make("ideavo")
+  .add(
+    HttpApiEndpoint.get("account", "/api/ideavo/account", {
+      headers: OptionalBearerHeaders,
+      success: IdeavoAccount,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("startSignIn", "/api/ideavo/sign-in", {
+      headers: OptionalBearerHeaders,
+      payload: IdeavoSignInRequest,
+      success: IdeavoSignIn,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("signOut", "/api/ideavo/sign-out", {
+      headers: OptionalBearerHeaders,
+      success: HttpApiSchema.NoContent,
+      error: [...EnvironmentScopedOperationErrors, IdeavoSignInError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(HttpApiEndpoint.get("callback", "/api/ideavo/callback")) {}
+
 class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
   .add(
     HttpApiEndpoint.post("linkProof", "/api/connect/link-proof", {
@@ -1268,6 +1294,7 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentPullRequestsHttpApi)
   .add(EnvironmentProjectsHttpApi)
   .add(EnvironmentVoiceHttpApi)
+  .add(EnvironmentIdeavoHttpApi)
   .add(EnvironmentConnectHttpApi)
   .add(EnvironmentWebhooksHttpApi)
   .add(EnvironmentPeerLinkHttpApi) {}

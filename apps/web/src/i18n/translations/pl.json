@@ -24808,5 +24808,18 @@
   "56a3cb02e961194c": "Brak subagentów",
   "1108860eb12b1a2c": "Proaktywnie otwieraj panele subagentów, pull requestów i zmian",
   "5343a6d5a58c9fee": "Najpierw otwieraj aktywnych subagentów i powiązane pull requesty. Poza tym otwieraj Zmiany dla edycji w co najmniej 3 plikach lub 50 wierszach.",
-  "03f05e395eb0ecad": "proaktywnie automatycznie otwórz subagenci agenci diff pull request pr prawy panel agent zakończenie"
+  "03f05e395eb0ecad": "proaktywnie automatycznie otwórz subagenci agenci diff pull request pr prawy panel agent zakończenie",
+  "ce5c81ba633b2694": "Nie można rozpocząć logowania do Ideavo. Spróbuj ponownie.",
+  "6f60787f60ac8f2d": "Dokończ logowanie w przeglądarce, a potem wróć tutaj.",
+  "196627ed37013cb0": "Zaloguj się kontem Ideavo, aby używać tych modeli.",
+  "c1d8acc5378d1527": "Zaloguj się przez Ideavo",
+  "95a5ff34979c6956": "Nie można wylogować się z Ideavo. Spróbuj ponownie.",
+  "83f32e7c7907ddc2": ["Zalogowano jako ", ["email"]],
+  "03e388e42316ea96": "Modele Ideavo",
+  "508d267bc907e2e3": "Modele Ideavo są dostępne w wyborze modelu.",
+  "f0660d2558f26bfe": "Zaloguj się kontem Ideavo, aby używać modeli Ideavo.",
+  "505a2a9deaa8fa0e": "Wyloguj się",
+  "2f6d26635f036420": "Używaj modeli Ideavo",
+  "8c3cd5db1f9c4a7f": "Otwórz ponownie",
+  "7101782fd38c15a4": "Zaloguj się do Ideavo, aby używać tego modelu"
 }

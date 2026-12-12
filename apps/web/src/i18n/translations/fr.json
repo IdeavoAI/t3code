@@ -23278,5 +23278,18 @@
   "56a3cb02e961194c": "Aucun sous-agent pour le moment",
   "1108860eb12b1a2c": "Ouvrir proactivement les panneaux des sous-agents, des pull requests et des modifications",
   "5343a6d5a58c9fee": "Ouvre d’abord les sous-agents actifs et les pull requests associées. Sinon, ouvre Modifications pour des changements touchant au moins 3 fichiers ou 50 lignes.",
-  "03f05e395eb0ecad": "proactif ouvrir automatiquement sous-agents agents diff pull request pr panneau de droite agent fin"
+  "03f05e395eb0ecad": "proactif ouvrir automatiquement sous-agents agents diff pull request pr panneau de droite agent fin",
+  "ce5c81ba633b2694": "Impossible de démarrer la connexion à Ideavo. Réessayez.",
+  "6f60787f60ac8f2d": "Terminez la connexion dans votre navigateur, puis revenez ici.",
+  "196627ed37013cb0": "Connectez-vous avec votre compte Ideavo pour utiliser ces modèles.",
+  "c1d8acc5378d1527": "Se connecter avec Ideavo",
+  "95a5ff34979c6956": "Impossible de se déconnecter d’Ideavo. Réessayez.",
+  "83f32e7c7907ddc2": ["Connecté en tant que ", ["email"]],
+  "03e388e42316ea96": "Modèles Ideavo",
+  "508d267bc907e2e3": "Les modèles Ideavo sont disponibles dans le sélecteur de modèles.",
+  "f0660d2558f26bfe": "Connectez-vous avec votre compte Ideavo pour utiliser les modèles Ideavo.",
+  "505a2a9deaa8fa0e": "Se déconnecter",
+  "2f6d26635f036420": "Utiliser les modèles Ideavo",
+  "8c3cd5db1f9c4a7f": "Rouvrir",
+  "7101782fd38c15a4": "Connectez-vous à Ideavo pour utiliser ce modèle"
 }

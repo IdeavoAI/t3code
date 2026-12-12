@@ -22876,5 +22876,18 @@
   "56a3cb02e961194c": "No subagents yet",
   "1108860eb12b1a2c": "Open subagents, pull requests, and changes panels proactively",
   "5343a6d5a58c9fee": "Open active subagents and linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.",
-  "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion"
+  "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion",
+  "ce5c81ba633b2694": "Couldn’t start signing in to Ideavo. Try again.",
+  "6f60787f60ac8f2d": "Finish signing in in your browser, then come back here.",
+  "196627ed37013cb0": "Sign in with your Ideavo account to use these models.",
+  "c1d8acc5378d1527": "Sign in with Ideavo",
+  "95a5ff34979c6956": "Couldn’t sign out of Ideavo. Try again.",
+  "83f32e7c7907ddc2": ["Signed in as ", ["email"]],
+  "03e388e42316ea96": "Ideavo models",
+  "508d267bc907e2e3": "Ideavo models are ready to use in the model picker.",
+  "f0660d2558f26bfe": "Sign in with your Ideavo account to use Ideavo models.",
+  "505a2a9deaa8fa0e": "Sign out",
+  "2f6d26635f036420": "Use Ideavo models",
+  "8c3cd5db1f9c4a7f": "Open again",
+  "7101782fd38c15a4": "Sign in to Ideavo to use this model"
 }

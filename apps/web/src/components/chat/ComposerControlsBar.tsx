@@ -13,6 +13,7 @@ import {
 } from "./ComposerFooterControls";
 import {
   type EnvironmentId,
+  IDEAVO_PROVIDER_INSTANCE_ID,
   type ModelSelection,
   type ProviderDriverKind,
   type ProviderInstanceId,
@@ -23,6 +24,7 @@ import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
+import { useIdeavoSignedIn } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import {
   ComposerEffortColumn,
@@ -152,7 +154,8 @@ export function ComposerControlsBar(props: {
   const m = useMessages();
   const applyThreadModelPick = useApplyThreadModelPick();
   const applyRouteThreadModelPick = useStableCallback(() => applyThreadModelPick(routeThreadRef));
-  const traitsInput = resolveComposerTraitsInput({
+  const ideavoSignedIn = useIdeavoSignedIn(environmentId);
+  const resolvedTraitsInput = resolveComposerTraitsInput({
     provider: selectedProvider,
     instanceId: selectedInstanceId,
     ...(routeKind === "server"
@@ -166,6 +169,10 @@ export function ComposerControlsBar(props: {
     promptUltrathink,
     onPromptEdit,
   });
+  const traitsInput =
+    selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID && !ideavoSignedIn
+      ? null
+      : resolvedTraitsInput;
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
   const restingBlockDefs = showModeBlock
     ? [

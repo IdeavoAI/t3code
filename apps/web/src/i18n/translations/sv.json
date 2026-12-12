@@ -23012,5 +23012,18 @@
   "56a3cb02e961194c": "Inga subagenter ännu",
   "1108860eb12b1a2c": "Öppna panelerna för subagenter, pull requests och ändringar proaktivt",
   "5343a6d5a58c9fee": "Öppna aktiva subagenter och länkade pull requests först. Annars öppnas Ändringar för redigeringar av minst 3 filer eller 50 rader.",
-  "03f05e395eb0ecad": "proaktiv öppna automatiskt subagenter agenter diff pull request pr högerpanel agent slutförd"
+  "03f05e395eb0ecad": "proaktiv öppna automatiskt subagenter agenter diff pull request pr högerpanel agent slutförd",
+  "ce5c81ba633b2694": "Det gick inte att starta inloggningen till Ideavo. Försök igen.",
+  "6f60787f60ac8f2d": "Slutför inloggningen i webbläsaren och kom sedan tillbaka hit.",
+  "196627ed37013cb0": "Logga in med ditt Ideavo-konto för att använda de här modellerna.",
+  "c1d8acc5378d1527": "Logga in med Ideavo",
+  "95a5ff34979c6956": "Det gick inte att logga ut från Ideavo. Försök igen.",
+  "83f32e7c7907ddc2": ["Inloggad som ", ["email"]],
+  "03e388e42316ea96": "Ideavo-modeller",
+  "508d267bc907e2e3": "Ideavo-modeller finns i modellväljaren.",
+  "f0660d2558f26bfe": "Logga in med ditt Ideavo-konto för att använda Ideavo-modeller.",
+  "505a2a9deaa8fa0e": "Logga ut",
+  "2f6d26635f036420": "Använd Ideavo-modeller",
+  "8c3cd5db1f9c4a7f": "Öppna igen",
+  "7101782fd38c15a4": "Logga in på Ideavo för att använda den här modellen"
 }

@@ -7,6 +7,8 @@ import {
   AuthSettingsWriteScope,
   requiredScopesForServerSettingsPatch,
   type EnvironmentId,
+  IDEAVO_API_KEY_VARIABLE,
+  IDEAVO_PROVIDER_INSTANCE_ID,
   type ProviderInstanceMutation,
   type ProviderInstanceId,
   ServerSettings,
@@ -546,6 +548,17 @@ export function useEnvironmentModelPreferences(environmentId: EnvironmentId | nu
   );
   const legacy = useClientSettings(selectLegacyModelPreferences);
   return resolveModelPreferences(settings ?? DEFAULT_SERVER_SETTINGS, legacy);
+}
+
+export function useIdeavoSignedIn(environmentId: EnvironmentId | null): boolean {
+  const settings = useAtomValue(
+    environmentId ? serverEnvironment.settingsValueAtom(environmentId) : noEnvironmentSettingsAtom,
+  );
+  return (
+    settings?.providerInstances[IDEAVO_PROVIDER_INSTANCE_ID]?.environment?.some(
+      (variable) => variable.name === IDEAVO_API_KEY_VARIABLE,
+    ) === true
+  );
 }
 
 export function useEnvironmentSettings<T = UnifiedSettings>(

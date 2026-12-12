@@ -23240,5 +23240,18 @@
   "56a3cb02e961194c": "Noch keine Subagenten",
   "1108860eb12b1a2c": "Subagenten-, Pull-Request- und Änderungs-Panels proaktiv öffnen",
   "5343a6d5a58c9fee": "Aktive Subagenten und verknüpfte Pull Requests zuerst öffnen. Andernfalls „Änderungen“ bei Bearbeitungen an mindestens 3 Dateien oder 50 Zeilen öffnen.",
-  "03f05e395eb0ecad": "proaktiv automatisch öffnen subagenten agenten diff pull request pr rechter bereich agent abschluss"
+  "03f05e395eb0ecad": "proaktiv automatisch öffnen subagenten agenten diff pull request pr rechter bereich agent abschluss",
+  "ce5c81ba633b2694": "Anmeldung bei Ideavo konnte nicht gestartet werden. Versuche es erneut.",
+  "6f60787f60ac8f2d": "Schließe die Anmeldung im Browser ab und kehre dann hierher zurück.",
+  "196627ed37013cb0": "Melde dich mit deinem Ideavo-Konto an, um diese Modelle zu nutzen.",
+  "c1d8acc5378d1527": "Mit Ideavo anmelden",
+  "95a5ff34979c6956": "Abmelden von Ideavo fehlgeschlagen. Versuche es erneut.",
+  "83f32e7c7907ddc2": ["Angemeldet als ", ["email"]],
+  "03e388e42316ea96": "Ideavo-Modelle",
+  "508d267bc907e2e3": "Ideavo-Modelle sind in der Modellauswahl verfügbar.",
+  "f0660d2558f26bfe": "Melde dich mit deinem Ideavo-Konto an, um Ideavo-Modelle zu nutzen.",
+  "505a2a9deaa8fa0e": "Abmelden",
+  "2f6d26635f036420": "Ideavo-Modelle nutzen",
+  "8c3cd5db1f9c4a7f": "Erneut öffnen",
+  "7101782fd38c15a4": "Melde dich bei Ideavo an, um dieses Modell zu nutzen"
 }

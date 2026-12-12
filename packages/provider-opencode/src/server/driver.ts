@@ -73,6 +73,7 @@ import { replaceOutdatedService } from "./v2/OpenCode2Service.ts";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
+  type ProviderDriverCreateInput,
   type ProviderInstance,
 } from "@t3tools/provider-core/server/driver";
 import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
@@ -256,20 +257,30 @@ export type OpenCodeDriverEnv =
   | OpenCodeRuntime.OpenCodeRuntime
   | Path.Path;
 
-export const OpenCodeDriver: ProviderDriver<
-  OpenCodeSettings,
-  OpenCodeDriverEnv,
-  OpenCodeUsageReaderEnv
-> = {
-  driverKind: DRIVER_KIND,
-  metadata: {
-    displayName: "OpenCode",
-    supportsMultipleInstances: true,
-  },
-  configSchema: OpenCodeSettings,
-  defaultConfig: (): OpenCodeSettings => decodeOpenCodeSettings({}),
-  usage: openCodeUsageReader,
-  create: Effect.fn("OpencodeDriver.create")(function* ({
+/**
+ * A provider identity run on the OpenCode runtime. The OpenCode binary, its updates and its
+ * protocol stay "opencode"; only the instance's own identity uses `driverKind`.
+ */
+export interface OpenCodeDriverIdentity {
+  readonly driverKind: ProviderDriverKind;
+  readonly metadata: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>["metadata"];
+}
+
+export function makeOpenCodeDriver(
+  identity: OpenCodeDriverIdentity,
+): ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv> {
+  const instanceDriverKind = identity.driverKind;
+  return {
+    driverKind: instanceDriverKind,
+    metadata: identity.metadata,
+    configSchema: OpenCodeSettings,
+    defaultConfig: (): OpenCodeSettings => decodeOpenCodeSettings({}),
+    create: createOpenCodeInstance(instanceDriverKind),
+  };
+}
+
+const createOpenCodeInstance = (instanceDriverKind: ProviderDriverKind) =>
+  Effect.fn("OpencodeDriver.create")(function* ({
     instanceId,
     displayName,
     accentColor,
@@ -277,7 +288,7 @@ export const OpenCodeDriver: ProviderDriver<
     enabled,
     usageAccess = Effect.succeed(false),
     config,
-  }) {
+  }: ProviderDriverCreateInput<OpenCodeSettings>) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const fileSystem = yield* FileSystem.FileSystem;
     const pathService = yield* Path.Path;
@@ -289,12 +300,12 @@ export const OpenCodeDriver: ProviderDriver<
     const host = yield* ProviderHost.ProviderHost;
     const processEnv = yield* mergeProviderInstanceEnvironment(environment);
     const continuationIdentity = defaultProviderContinuationIdentity({
-      driverKind: DRIVER_KIND,
+      driverKind: instanceDriverKind,
       instanceId,
     });
     const stampIdentity = withInstanceIdentity({
       instanceId,
-      driverKind: DRIVER_KIND,
+      driverKind: instanceDriverKind,
       displayName,
       accentColor,
       continuationGroupKey: continuationIdentity.continuationKey,
@@ -381,7 +392,7 @@ export const OpenCodeDriver: ProviderDriver<
       Effect.mapError(
         (cause) =>
           new ProviderDriverError({
-            driver: DRIVER_KIND,
+            driver: instanceDriverKind,
             instanceId,
             detail: "Failed to build OpenCode orchestration adapter.",
             cause,
@@ -732,7 +743,7 @@ export const OpenCodeDriver: ProviderDriver<
             Effect.mapError(
               (cause) =>
                 new ProviderDriverError({
-                  driver: DRIVER_KIND,
+                  driver: instanceDriverKind,
                   instanceId,
                   detail: "Failed to replace the OpenCode service after an update.",
                   cause,
@@ -824,7 +835,7 @@ export const OpenCodeDriver: ProviderDriver<
       Effect.mapError(
         (cause) =>
           new ProviderDriverError({
-            driver: DRIVER_KIND,
+            driver: instanceDriverKind,
             instanceId,
             detail: `Failed to build OpenCode snapshot: ${cause.message ?? String(cause)}`,
             cause,
@@ -834,7 +845,7 @@ export const OpenCodeDriver: ProviderDriver<
 
     return {
       instanceId,
-      driverKind: DRIVER_KIND,
+      driverKind: instanceDriverKind,
       continuationIdentity,
       displayName,
       accentColor,
@@ -849,7 +860,7 @@ export const OpenCodeDriver: ProviderDriver<
               Effect.mapError(
                 (cause) =>
                   new ProviderDriverError({
-                    driver: DRIVER_KIND,
+                    driver: instanceDriverKind,
                     instanceId,
                     detail: `Failed to probe OpenCode for '${cwd}'`,
                     cause,
@@ -892,7 +903,7 @@ export const OpenCodeDriver: ProviderDriver<
                         Effect.mapError(
                           (cause) =>
                             new ProviderDriverError({
-                              driver: DRIVER_KIND,
+                              driver: instanceDriverKind,
                               instanceId,
                               detail: `Failed to list OpenCode commands and skills for '${cwd}'`,
                               cause,
@@ -933,7 +944,7 @@ export const OpenCodeDriver: ProviderDriver<
                     Effect.mapError(
                       (cause) =>
                         new ProviderDriverError({
-                          driver: DRIVER_KIND,
+                          driver: instanceDriverKind,
                           instanceId,
                           detail: `Failed to probe OpenCode commands and skills for '${cwd}'`,
                           cause,
@@ -954,5 +965,16 @@ export const OpenCodeDriver: ProviderDriver<
       orchestrationAdapter,
       textGeneration,
     } satisfies ProviderInstance;
+  });
+
+export const OpenCodeDriver: ProviderDriver<
+  OpenCodeSettings,
+  OpenCodeDriverEnv,
+  OpenCodeUsageReaderEnv
+> = {
+  ...makeOpenCodeDriver({
+    driverKind: DRIVER_KIND,
+    metadata: { displayName: "OpenCode", supportsMultipleInstances: true },
   }),
+  usage: openCodeUsageReader,
 };

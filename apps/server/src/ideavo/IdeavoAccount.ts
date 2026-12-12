@@ -1,0 +1,342 @@
+import {
+  IDEAVO_API_KEY_VARIABLE,
+  IDEAVO_DRIVER_KIND,
+  IDEAVO_PROVIDER_INSTANCE_ID,
+  IdeavoSignInError,
+  type IdeavoAccount as Account,
+  type IdeavoSignIn,
+  type ProviderInstanceConfig,
+  type ProviderInstanceEnvironmentVariable,
+} from "@t3tools/contracts";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Base64Url from "effect/encoding/Base64Url";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as Settings from "../serverSettings.ts";
+import { ideavoConfig } from "./config.ts";
+import { resolveDeviceId } from "./deviceId.ts";
+
+const SIGN_IN_LIFETIME = Duration.minutes(10);
+const EXCHANGE_TIMEOUT = Duration.seconds(30);
+const MAX_PENDING = 16;
+const ACCOUNT_SECRET = "ideavo-account";
+const OPENCODE_CONFIG_VARIABLE = "OPENCODE_CONFIG_CONTENT";
+
+const IssuedKey = Schema.Struct({
+  data: Schema.Struct({ key: Schema.String, email: Schema.String }),
+});
+
+const CatalogModel = Schema.Struct({
+  name: Schema.String,
+  family: Schema.optional(Schema.String),
+  release_date: Schema.optional(Schema.String),
+  tool_call: Schema.optional(Schema.Boolean),
+  temperature: Schema.optional(Schema.Boolean),
+  reasoning: Schema.optional(Schema.Boolean),
+  reasoning_options: Schema.optional(
+    Schema.Array(Schema.Struct({ type: Schema.String, values: Schema.Array(Schema.String) })),
+  ),
+  modalities: Schema.optional(
+    Schema.Struct({ input: Schema.Array(Schema.String), output: Schema.Array(Schema.String) }),
+  ),
+  limit: Schema.optional(Schema.Struct({ context: Schema.Number, output: Schema.Number })),
+  cost: Schema.optional(
+    Schema.Struct({
+      input: Schema.Number,
+      output: Schema.Number,
+      cache_read: Schema.optional(Schema.Number),
+      cache_write: Schema.optional(Schema.Number),
+    }),
+  ),
+});
+const Catalog = Schema.Struct({
+  ideavo: Schema.Struct({
+    name: Schema.String,
+    env: Schema.Array(Schema.String),
+    models: Schema.Record(Schema.String, CatalogModel),
+  }),
+});
+
+function toOpenCodeConfig({ ideavo }: typeof Catalog.Type, routerUrl: string) {
+  const model = (entry: typeof CatalogModel.Type) => ({
+    name: entry.name,
+    family: entry.family,
+    releaseDate: entry.release_date,
+    capabilities: {
+      tools: entry.tool_call === true,
+      temperature: entry.temperature === true,
+      input: entry.modalities?.input,
+      output: entry.modalities?.output,
+      reasoning: entry.reasoning
+        ? {
+            supported: true,
+            effort: entry.reasoning_options?.find((option) => option.type === "effort")?.values,
+          }
+        : { supported: false },
+    },
+    limit: entry.limit,
+    cost: entry.cost && {
+      input: entry.cost.input,
+      output: entry.cost.output,
+      cache: { read: entry.cost.cache_read, write: entry.cost.cache_write },
+    },
+  });
+  return JSON.stringify({
+    providers: {
+      ideavo: {
+        name: ideavo.name,
+        env: ideavo.env,
+        package: "@opencode/ai/providers/openai-compatible",
+        settings: { baseURL: routerUrl },
+        models: Object.fromEntries(
+          Object.entries(ideavo.models).map(([id, entry]) => [id, model(entry)]),
+        ),
+      },
+    },
+    policies: [
+      { action: "provider.use", resource: "*", effect: "deny" },
+      { action: "provider.use", resource: "ideavo", effect: "allow" },
+    ],
+  });
+}
+
+function withVariable(
+  environment: ReadonlyArray<ProviderInstanceEnvironmentVariable>,
+  name: string,
+  variable: { readonly value: string; readonly sensitive: boolean } | null,
+): ReadonlyArray<ProviderInstanceEnvironmentVariable> {
+  return [
+    ...environment.filter((entry) => entry.name !== name),
+    ...(variable ? [{ name, ...variable }] : []),
+  ];
+}
+
+export class IdeavoAccount extends Context.Service<
+  IdeavoAccount,
+  {
+    readonly account: Effect.Effect<Account>;
+    readonly start: (returnUrl: string | undefined) => Effect.Effect<IdeavoSignIn>;
+    readonly finish: (
+      state: string,
+      code: string,
+    ) => Effect.Effect<string | undefined, IdeavoSignInError>;
+    readonly cancel: (state: string) => Effect.Effect<string | undefined>;
+    readonly signOut: Effect.Effect<void, IdeavoSignInError>;
+  }
+>()("t3/ideavo/IdeavoAccount") {}
+
+const make = Effect.gen(function* () {
+  const config = yield* ideavoConfig;
+  const { port } = yield* ServerConfig.ServerConfig;
+  const redirectUri = `http://127.0.0.1:${port}/api/ideavo/callback`;
+  const http = yield* HttpClient.HttpClient;
+  const random = yield* SecureRandom.SecureRandom;
+  const digest = yield* Digest.Digest;
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const settings = yield* Settings.ServerSettingsService;
+  const environment = yield* ServerEnvironment.ServerEnvironment;
+  const pending = new Map<
+    string,
+    {
+      readonly verifier: string;
+      readonly returnUrl: string | undefined;
+      readonly expiresAt: number;
+    }
+  >();
+  const token = (size: number) => random.randomBytes(size).pipe(Effect.map(Base64Url.encode));
+  const unavailable = () => new IdeavoSignInError({ reason: "unavailable" });
+
+  const send = (request: HttpClientRequest.HttpClientRequest) =>
+    http
+      .execute(request)
+      .pipe(
+        Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+        Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+        Effect.mapError(unavailable),
+      );
+  const decode =
+    <S extends Schema.Top>(schema: S) =>
+    (response: HttpClientResponse.HttpClientResponse) =>
+      HttpClientResponse.schemaBodyJson(schema)(response).pipe(Effect.mapError(unavailable));
+
+  const readEmail = secrets.get(ACCOUNT_SECRET).pipe(
+    Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))),
+    Effect.orElseSucceed(() => Option.none<string>()),
+  );
+
+  const currentKey = settings.getSettings.pipe(
+    Effect.map(
+      (current) =>
+        current.providerInstances[IDEAVO_PROVIDER_INSTANCE_ID]?.environment?.find(
+          (entry) => entry.name === IDEAVO_API_KEY_VARIABLE,
+        )?.value,
+    ),
+    Effect.map((value) => (typeof value === "string" && value ? value : null)),
+    Effect.orElseSucceed(() => null),
+  );
+
+  const revoke = Effect.fn("IdeavoAccount.revoke")(
+    function* (key: string) {
+      yield* send(
+        HttpClientRequest.delete(`${config.serviceUrl}/api/core/api-key`).pipe(
+          HttpClientRequest.setHeader("x-api-key", key),
+        ),
+      );
+    },
+    Effect.catch((error) => Effect.logWarning("Ideavo key revoke failed", error)),
+  );
+
+  const fetchConfig = send(HttpClientRequest.get(`${config.modelsUrl}/api.json`)).pipe(
+    Effect.flatMap(decode(Catalog)),
+    Effect.map((catalog) => toOpenCodeConfig(catalog, config.routerUrl)),
+  );
+
+  const updateInstance = Effect.fn("IdeavoAccount.updateInstance")(function* (change: {
+    readonly config?: string;
+    readonly key?: string | null;
+  }) {
+    const current = (yield* settings.getSettings).providerInstances[IDEAVO_PROVIDER_INSTANCE_ID];
+    let environment = current?.environment ?? [];
+    if (change.config !== undefined)
+      environment = withVariable(environment, OPENCODE_CONFIG_VARIABLE, {
+        value: change.config,
+        sensitive: false,
+      });
+    if (change.key !== undefined)
+      environment = withVariable(
+        environment,
+        IDEAVO_API_KEY_VARIABLE,
+        change.key === null ? null : { value: change.key, sensitive: true },
+      );
+    const instance: ProviderInstanceConfig = {
+      displayName: "Ideavo",
+      enabled: true,
+      ...current,
+      driver: IDEAVO_DRIVER_KIND,
+      environment,
+    };
+    yield* settings.updateProviderInstance({
+      operation: "upsert",
+      instanceId: IDEAVO_PROVIDER_INSTANCE_ID,
+      instance,
+    });
+  }, Effect.mapError(unavailable));
+
+  const refreshModels = Effect.gen(function* () {
+    const next = yield* fetchConfig;
+    const current = (yield* settings.getSettings).providerInstances[IDEAVO_PROVIDER_INSTANCE_ID];
+    const existing = current?.environment?.find((entry) => entry.name === OPENCODE_CONFIG_VARIABLE);
+    if (existing?.value !== next || current?.driver !== IDEAVO_DRIVER_KIND)
+      yield* updateInstance({ config: next });
+  }).pipe(Effect.mapError(unavailable), Effect.withSpan("IdeavoAccount.refreshModels"));
+
+  yield* refreshModels.pipe(
+    Effect.catch((error) => Effect.logWarning("Ideavo models refresh failed", error)),
+    Effect.forkScoped,
+  );
+
+  const start = Effect.fn("IdeavoAccount.start")(function* (returnUrl: string | undefined) {
+    const now = yield* Clock.currentTimeMillis;
+    for (const [state, entry] of pending) if (entry.expiresAt <= now) pending.delete(state);
+    while (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value!);
+    const state = yield* token(32);
+    const verifier = yield* token(64);
+    const challenge = Base64Url.encode(
+      yield* digest.digest(Digest.sha256, new TextEncoder().encode(verifier)),
+    );
+    pending.set(state, {
+      verifier,
+      returnUrl,
+      expiresAt: now + Duration.toMillis(SIGN_IN_LIFETIME),
+    });
+    const descriptor = yield* environment.getDescriptor;
+    const url = new URL("/core/authorize", config.webUrl);
+    url.search = new URLSearchParams({
+      redirect_uri: redirectUri,
+      state,
+      code_challenge: challenge,
+      device_name: descriptor.label.slice(0, 100),
+    }).toString();
+    return { authorizationUrl: url.toString(), state };
+  });
+
+  const exchanges = yield* Semaphore.make(1);
+  const deviceIdContext =
+    yield* Effect.context<Effect.Services<ReturnType<typeof resolveDeviceId>>>();
+  const deviceId = yield* Effect.cached(
+    Effect.flatMap(environment.getDescriptor, (descriptor) =>
+      resolveDeviceId(descriptor.environmentId),
+    ).pipe(Effect.provide(deviceIdContext)),
+  );
+
+  // One exchange at a time and no retries: overlapping requests for this device could leave a
+  // replaced key cached as valid by the router.
+  const finish = Effect.fn("IdeavoAccount.finish")(function* (state: string, code: string) {
+    const entry = pending.get(state);
+    pending.delete(state);
+    if (!entry || entry.expiresAt <= (yield* Clock.currentTimeMillis))
+      return yield* new IdeavoSignInError({ reason: "expired" });
+
+    const descriptor = yield* environment.getDescriptor;
+    const issued = yield* send(
+      HttpClientRequest.post(`${config.serviceUrl}/api/core/token`).pipe(
+        HttpClientRequest.bodyJsonUnsafe({
+          code,
+          codeVerifier: entry.verifier,
+          deviceId: yield* deviceId.pipe(Effect.mapError(unavailable)),
+          deviceName: descriptor.label.slice(0, 100),
+          platform: descriptor.platform.os,
+          appVersion: descriptor.serverVersion,
+        }),
+      ),
+    ).pipe(
+      Effect.timeoutOrElse({
+        duration: EXCHANGE_TIMEOUT,
+        orElse: () => Effect.fail(unavailable()),
+      }),
+      exchanges.withPermits(1),
+    );
+    if (issued.status >= 400 && issued.status < 500)
+      return yield* new IdeavoSignInError({ reason: "rejected" });
+    if (issued.status < 200 || issued.status >= 300) return yield* unavailable();
+    const { key, email } = (yield* decode(IssuedKey)(issued)).data;
+
+    yield* updateInstance({ config: yield* fetchConfig, key });
+    yield* secrets
+      .set(ACCOUNT_SECRET, new TextEncoder().encode(email))
+      .pipe(Effect.mapError(unavailable));
+    return entry.returnUrl;
+  });
+
+  const cancel = Effect.fn("IdeavoAccount.cancel")(function* (state: string) {
+    const entry = pending.get(state);
+    pending.delete(state);
+    if (!entry || entry.expiresAt <= (yield* Clock.currentTimeMillis)) return undefined;
+    return entry.returnUrl;
+  });
+
+  const account = Effect.map(readEmail, (email) => ({ email: Option.getOrNull(email) }));
+
+  const signOut = Effect.gen(function* () {
+    const key = yield* currentKey;
+    if (key) yield* revoke(key);
+    yield* updateInstance({ key: null });
+    yield* secrets.remove(ACCOUNT_SECRET).pipe(Effect.mapError(unavailable));
+  }).pipe(Effect.withSpan("IdeavoAccount.signOut"));
+
+  return IdeavoAccount.of({ account, start, finish, cancel, signOut });
+});
+
+export const layer = Layer.effect(IdeavoAccount, make);
