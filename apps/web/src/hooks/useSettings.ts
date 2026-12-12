@@ -11,6 +11,11 @@ import type {
 import {
   DEFAULT_SERVER_SETTINGS,
   requiredScopesForServerSettingsPatch,
+  type EnvironmentId,
+  IDEAVO_API_KEY_VARIABLE,
+  IDEAVO_PROVIDER_INSTANCE_ID,
+  type ProviderInstanceMutation,
+  type ProviderInstanceId,
   ServerSettings,
   DEFAULT_CLIENT_SETTINGS,
   type ServerSettingsPatch,
@@ -553,6 +558,15 @@ export function readEnvironmentSettings(environmentId: EnvironmentId): UnifiedSe
     appAtomRegistry.get(serverEnvironment.settingsValueAtom(environmentId)) ??
     DEFAULT_SERVER_SETTINGS;
   return mergeEnvironmentSettings(serverSettings, getClientSettings());
+export function useIdeavoSignedIn(environmentId: EnvironmentId | null): boolean {
+  const settings = useAtomValue(
+    environmentId ? serverEnvironment.settingsValueAtom(environmentId) : noEnvironmentSettingsAtom,
+  );
+  return (
+    settings?.providerInstances[IDEAVO_PROVIDER_INSTANCE_ID]?.environment?.some(
+      (variable) => variable.name === IDEAVO_API_KEY_VARIABLE,
+    ) === true
+  );
 }
 
 export function useEnvironmentSettings<T = UnifiedSettings>(

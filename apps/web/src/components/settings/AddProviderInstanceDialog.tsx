@@ -21,6 +21,7 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import type { AcpRegistrySearchAgent } from "@t3tools/contracts/acpRegistry";
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts/ideavo";
 import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
 import {
   ProviderDriverKind,
@@ -39,6 +40,7 @@ import {
   usePersistEnvironmentProviderInstanceMutation,
 } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
+import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
 import { useManagedPolicy } from "../../state/managedPolicy";
 import { providersIgnoringCheckedAtAtom } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
@@ -125,12 +127,14 @@ function ProviderOptionGrid({
   options,
   added,
   value,
+  signedInDriver,
   disabled,
   onValueChange,
 }: {
   readonly options: ReadonlyArray<ProviderClientDefinition>;
   readonly added: ReadonlySet<string>;
   readonly value: ProviderDriverKind | null;
+  readonly signedInDriver: ProviderDriverKind | undefined;
   readonly disabled: boolean;
   readonly onValueChange: (value: string) => void;
 }) {
@@ -164,7 +168,11 @@ function ProviderOptionGrid({
               {option.badgeLabel}
             </Badge>
           ) : null}
-          {added.has(option.driverKind) ? (
+          {option.driverKind === signedInDriver ? (
+            <Badge variant="success" size="sm">
+              {gt`Signed in`}
+            </Badge>
+          ) : added.has(option.driverKind) ? (
             <span className="text-xs text-muted-foreground">
               {gt({ context: "provider is already set up" })`Added`}
             </span>
@@ -310,12 +318,22 @@ export function AddProviderInstanceDialog({
     deriveProviderInstanceRows(settings, serverProviders).map((row) => row.driver),
   );
 
+  const ideavo = useIdeavoSignIn(environmentId);
+  const offersIdeavo = options.some((option) => option.driverKind === IDEAVO_DRIVER_KIND);
+
   const [step, setStep] = useState(0);
+  // Ideavo leads until it's signed in; after that there's nothing to add for it.
   const [choice, setChoice] = useState<Choice>(() => ({
     kind: "provider",
     driver:
-      (options.find((option) => !addedDrivers.has(option.driverKind)) ?? options[0])?.driverKind ??
-      CODEX_DRIVER_KIND,
+      offersIdeavo && !ideavo.signedIn
+        ? IDEAVO_DRIVER_KIND
+        : ((
+            options.find(
+              (option) =>
+                option.driverKind !== IDEAVO_DRIVER_KIND && !addedDrivers.has(option.driverKind),
+            ) ?? options[0]
+          )?.driverKind ?? CODEX_DRIVER_KIND),
   }));
   // The tile Back returns to after an agent was opened from the list below the tiles.
   const [selectedDriver, setSelectedDriver] = useState(
@@ -346,6 +364,7 @@ export function AddProviderInstanceDialog({
   );
   const isPreparingAgent = registry.preparingId !== null;
 
+  const ideavoSelected = step === 0 && selectedDriver === IDEAVO_DRIVER_KIND;
   const key = choiceKey(choice);
   const driver = choice.kind === "provider" ? choice.driver : ACP_DRIVER_KIND;
   const definition = providerClients.get(driver) ?? ACP_DEFINITION;
@@ -592,9 +611,26 @@ export function AddProviderInstanceDialog({
                       options={options}
                       added={addedDrivers}
                       value={selectedDriver}
+                      signedInDriver={ideavo.signedIn ? IDEAVO_DRIVER_KIND : undefined}
                       disabled={isPreparingAgent}
                       onValueChange={(value) => setSelectedDriver(ProviderDriverKind.make(value))}
                     />
+                  ) : null}
+                  {ideavoSelected ? (
+                    <p
+                      className={cn(
+                        "text-sm",
+                        ideavo.error ? "text-destructive" : "text-muted-foreground",
+                      )}
+                      role={ideavo.error ? "alert" : undefined}
+                    >
+                      {ideavo.error ||
+                        (ideavo.signedIn
+                          ? gt`Ideavo models are ready to use in the model picker.`
+                          : ideavo.waiting
+                            ? gt`Finish signing in in your browser, then come back here.`
+                            : gt`Sign in with your Ideavo account to use these models.`)}
+                    </p>
                   ) : null}
                   {agentsAllowed ? (
                     <AcpRegistrySearchStep
@@ -858,6 +894,21 @@ export function AddProviderInstanceDialog({
                     <T>Add provider</T>
                   )}
                 </Button>
+              ) : ideavoSelected ? (
+                ideavo.signedIn ? (
+                  <Button key="done" size="sm" onClick={close}>
+                    {gt`Done`}
+                  </Button>
+                ) : (
+                  <Button
+                    key="ideavo"
+                    size="sm"
+                    disabled={ideavo.starting}
+                    onClick={() => void ideavo.signIn()}
+                  >
+                    {ideavo.waiting ? gt`Sign in again` : gt`Sign in with Ideavo`}
+                  </Button>
+                )
               ) : options.length > 0 ? (
                 <Button
                   key="next"
