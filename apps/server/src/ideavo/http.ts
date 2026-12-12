@@ -124,6 +124,13 @@ export const ideavoHttpApiLayer = HttpApiBuilder.group(
         }),
       )
       .handle(
+        "signInStatus",
+        Effect.fn("environment.ideavo.signInStatus")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return { pending: yield* ideavo.isPending(args.payload.state) };
+        }),
+      )
+      .handle(
         "signOut",
         Effect.fn("environment.ideavo.signOut")(function* (args) {
           yield* guard(args.endpoint.name);

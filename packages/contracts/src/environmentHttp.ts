@@ -67,7 +67,14 @@ import {
   ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
-import { IdeavoAccount, IdeavoSignIn, IdeavoSignInError, IdeavoSignInRequest } from "./ideavo.ts";
+import {
+  IdeavoAccount,
+  IdeavoSignIn,
+  IdeavoSignInError,
+  IdeavoSignInRequest,
+  IdeavoSignInStatus,
+  IdeavoSignInStatusRequest,
+} from "./ideavo.ts";
 import {
   CloudSpeechApiKey,
   CloudSpeechError,
@@ -1167,6 +1174,14 @@ class EnvironmentIdeavoHttpApi extends HttpApiGroup.make("ideavo")
       headers: OptionalBearerHeaders,
       payload: IdeavoSignInRequest,
       success: IdeavoSignIn,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("signInStatus", "/api/ideavo/sign-in/status", {
+      headers: OptionalBearerHeaders,
+      payload: IdeavoSignInStatusRequest,
+      success: IdeavoSignInStatus,
       error: EnvironmentScopedOperationErrors,
     }).middleware(EnvironmentAuthenticatedAuth),
   )

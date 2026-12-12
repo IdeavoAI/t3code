@@ -51,6 +51,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   clampManagedRuntimeMode,
+  IDEAVO_PROVIDER_INSTANCE_ID,
   ProviderDriverKind,
   ProviderInstanceId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -59,6 +60,7 @@ import {
   PRIMARY_LOCAL_ENVIRONMENT_ID,
 } from "@t3tools/contracts";
 import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
+import { useIdeavoSignedIn } from "../../hooks/useSettings";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -1147,11 +1149,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? undefined
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
-  const providerSendBlockReason = getAntigravitySendBlockReason(
-    selectedProviderEntry?.snapshot,
-    selectedModel,
-    m,
-  );
+  const ideavoSignedIn = useIdeavoSignedIn(environmentId);
+  const providerSendBlockReason =
+    getAntigravitySendBlockReason(selectedProviderEntry?.snapshot, selectedModel, m) ??
+    (selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID && !ideavoSignedIn
+      ? gt`Sign in to Ideavo to use this model`
+      : null);
   const sendDisabledReason =
     externalSendDisabledReason ??
     (multipleModelSelections?.length === 0 ? gt`Select at least one model.` : null) ??
