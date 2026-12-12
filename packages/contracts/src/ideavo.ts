@@ -14,6 +14,10 @@ export const IdeavoSignIn = Schema.Struct({
   state: Schema.String,
 });
 export type IdeavoSignIn = typeof IdeavoSignIn.Type;
+export const IdeavoSignInStatusRequest = Schema.Struct({
+  state: Schema.String.check(Schema.isMaxLength(256)),
+});
+export const IdeavoSignInStatus = Schema.Struct({ pending: Schema.Boolean });
 export const IdeavoAccount = Schema.Struct({ email: Schema.NullOr(Schema.String) });
 export type IdeavoAccount = typeof IdeavoAccount.Type;
 

@@ -1,8 +1,8 @@
-import { startIdeavoSignIn } from "@t3tools/client-runtime/ideavo";
+import { getIdeavoSignInStatus, startIdeavoSignIn } from "@t3tools/client-runtime/ideavo";
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { useGT } from "gt-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ensureLocalApi } from "../localApi";
 import { runEnvironmentSpeech } from "../speech/runEnvironmentSpeech";
@@ -15,6 +15,23 @@ export function useIdeavoSignIn(environmentId: EnvironmentId | null) {
   const signedIn = useIdeavoSignedIn(environmentId);
   const [phase, setPhase] = useState<"idle" | "starting" | "waiting">("idle");
   const [error, setError] = useState("");
+  const [pendingState, setPendingState] = useState<string | null>(null);
+  const waiting = phase === "waiting" && !signedIn;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the browser tab can cancel the sign-in; Core only learns of it by asking when its window is focused again
+  useEffect(() => {
+    if (!waiting || prepared === null || pendingState === null) return;
+    const checkPending = () => {
+      runEnvironmentSpeech(getIdeavoSignInStatus(prepared, pendingState)).then(
+        ({ pending }) => {
+          if (!pending) setPhase("idle");
+        },
+        () => undefined,
+      );
+    };
+    window.addEventListener("focus", checkPending);
+    return () => window.removeEventListener("focus", checkPending);
+  }, [waiting, prepared, pendingState]);
 
   const signIn = async () => {
     if (prepared === null) return;
@@ -23,6 +40,7 @@ export function useIdeavoSignIn(environmentId: EnvironmentId | null) {
     try {
       const started = await runEnvironmentSpeech(startIdeavoSignIn(prepared, window.location.href));
       await ensureLocalApi().shell.openExternal(started.authorizationUrl);
+      setPendingState(started.state);
       setPhase("waiting");
     } catch {
       setError(gt`Couldn’t start signing in to Ideavo. Try again.`);
@@ -34,7 +52,7 @@ export function useIdeavoSignIn(environmentId: EnvironmentId | null) {
     signedIn,
     signIn,
     starting: phase === "starting",
-    waiting: phase === "waiting" && !signedIn,
+    waiting,
     error,
   };
 }

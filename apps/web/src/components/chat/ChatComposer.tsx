@@ -318,6 +318,8 @@ import { ComposerPromptLengthValidation } from "./ComposerPromptLengthValidation
 import { notifyIfDraftWorkPending, pendingDraftWork } from "./pendingDraftWork";
 import { importComposerThreadAttachment } from "./composerThreadImport";
 import { observeResize } from "~/lib/observeResize";
+import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
+import { useIdeavoSignedIn } from "../../hooks/useSettings";
 
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
@@ -1373,11 +1375,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? undefined
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
-  const providerSendBlockReason = getAntigravitySendBlockReason(
-    selectedProviderEntry?.snapshot,
-    selectedModel,
-    m,
-  );
+  const ideavoSignedIn = useIdeavoSignedIn(environmentId);
+  const providerSendBlockReason =
+    getAntigravitySendBlockReason(selectedProviderEntry?.snapshot, selectedModel, m) ??
+    (selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID && !ideavoSignedIn
+      ? gt`Sign in to Ideavo to use this model`
+      : null);
   const sendDisabledReason =
     externalSendDisabledReason ??
     (multipleModelSelections?.length === 0 ? gt`Select at least one model.` : null) ??

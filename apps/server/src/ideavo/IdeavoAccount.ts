@@ -133,6 +133,7 @@ export class IdeavoAccount extends Context.Service<
       code: string,
     ) => Effect.Effect<string | undefined, IdeavoSignInError>;
     readonly cancel: (state: string) => Effect.Effect<string | undefined>;
+    readonly isPending: (state: string) => Effect.Effect<boolean>;
     readonly signOut: Effect.Effect<void, IdeavoSignInError>;
   }
 >()("t3/ideavo/IdeavoAccount") {}
@@ -191,7 +192,7 @@ const make = Effect.gen(function* () {
     function* (key: string) {
       yield* send(
         HttpClientRequest.delete(`${config.serviceUrl}/api/core/api-key`).pipe(
-          HttpClientRequest.setHeader("x-api-key", key),
+          HttpClientRequest.setHeader("authorization", `Bearer ${key}`),
         ),
       );
     },
@@ -327,6 +328,9 @@ const make = Effect.gen(function* () {
     return entry.returnUrl;
   });
 
+  const isPending = (state: string) =>
+    Effect.map(Clock.currentTimeMillis, (now) => (pending.get(state)?.expiresAt ?? 0) > now);
+
   const account = Effect.map(readEmail, (email) => ({ email: Option.getOrNull(email) }));
 
   const signOut = Effect.gen(function* () {
@@ -336,7 +340,7 @@ const make = Effect.gen(function* () {
     yield* secrets.remove(ACCOUNT_SECRET).pipe(Effect.mapError(unavailable));
   }).pipe(Effect.withSpan("IdeavoAccount.signOut"));
 
-  return IdeavoAccount.of({ account, start, finish, cancel, signOut });
+  return IdeavoAccount.of({ account, start, finish, cancel, isPending, signOut });
 });
 
 export const layer = Layer.effect(IdeavoAccount, make);

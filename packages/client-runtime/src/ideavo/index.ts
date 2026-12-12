@@ -51,6 +51,14 @@ export const startIdeavoSignIn = (prepared: PreparedConnection, returnUrl: strin
     run: ({ client, headers }) => client.startSignIn({ headers, payload: { returnUrl } }),
   });
 
+export const getIdeavoSignInStatus = (prepared: PreparedConnection, state: string) =>
+  request({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.signInStatus(),
+    run: ({ client, headers }) => client.signInStatus({ headers, payload: { state } }),
+  });
+
 export const signOutOfIdeavo = (prepared: PreparedConnection) =>
   request({
     prepared,
