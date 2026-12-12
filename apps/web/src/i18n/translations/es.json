@@ -16113,14 +16113,13 @@
   "e1fcc4b74faaae02": "Quitar atajo…",
   "efa55bbb1d3aa45e": "Revisar cambios",
   "3e02b74615e20d82": "Configuración manual",
-  "5d5c589966c37d41": [
-    "Desactiva la captura en T3 Code para detenerla. Quita el atajo de ",
+  "b384badd0fee271a": [
+    "Desactiva la captura en Core para detenerla. Quita el atajo de ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "para liberar las teclas."
+    " para liberar las teclas."
   ],
   "4bf700ad94c0c486": "Ya he añadido el atajo",
   "cfbbe439fd61d6dd": "Cuenta de ChatGPT que conectar",
@@ -22832,7 +22831,7 @@
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
   "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
   "cd54512f1e4f9f95": "Equipos que esperan unirse",
-  "d0f0ffdbc8828415": [
+  "282b5d62436b6f88": [
     "Informado: ",
     {
       "i": 1,
@@ -22843,7 +22842,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code ",
+    ", Core ",
     {
       "i": 3,
       "v": "v"

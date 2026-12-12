@@ -17499,14 +17499,13 @@
   "e1fcc4b74faaae02": "Usuń skrót…",
   "efa55bbb1d3aa45e": "Przejrzyj zmiany",
   "3e02b74615e20d82": "Konfiguracja ręczna",
-  "5d5c589966c37d41": [
-    "Wyłącz przechwytywanie w T3 Code, aby to zatrzymać. Usuń skrót z ",
+  "b384badd0fee271a": [
+    "Wyłącz przechwytywanie w Core, aby to zatrzymać. Usuń skrót z ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "aby zwolnić klawisze."
+    " aby zwolnić klawisze."
   ],
   "4bf700ad94c0c486": "Dodałem skrót",
   "cfbbe439fd61d6dd": "Konto ChatGPT do połączenia",
@@ -24479,7 +24478,7 @@
   "8b883c038d6b98a6": "Nie udało się odrzucić komputera",
   "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
   "cd54512f1e4f9f95": "Komputery czekające na dołączenie",
-  "d0f0ffdbc8828415": [
+  "282b5d62436b6f88": [
     "Zgłoszone: ",
     {
       "i": 1,
@@ -24490,7 +24489,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code ",
+    ", Core ",
     {
       "i": 3,
       "v": "v"

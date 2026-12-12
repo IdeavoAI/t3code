@@ -343,8 +343,8 @@ export function CaptureShortcutConfig({
           </Button>
           <p>
             <T>
-              Turn capture off in T3 Code to stop it. Remove the shortcut from <Var>{desktop}</Var>{" "}
-              to free up the keys.
+              Turn capture off in Core to stop it. Remove the shortcut from <Var>{desktop}</Var> to
+              free up the keys.
             </T>
           </p>
           {state.shortcutActionRegistered === false ? (

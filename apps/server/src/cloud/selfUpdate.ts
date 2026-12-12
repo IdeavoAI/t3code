@@ -47,10 +47,10 @@ import { decodeServiceUnit, isExactServiceVersion } from "./serviceProtocol.ts";
 
 export function resolveServerSelfUpdateCapability(input: {
   readonly desktopManaged: boolean;
-  readonly launcherManaged: boolean;
 }): ServerSelfUpdateCapability | null {
   if (input.desktopManaged) return "desktop-managed" as const;
-  return input.launcherManaged ? ("boot-service" as const) : null;
+  // Background-service updates install upstream releases, so this build does not offer them.
+  return null;
 }
 
 export class ServerSelfUpdate extends Context.Service<

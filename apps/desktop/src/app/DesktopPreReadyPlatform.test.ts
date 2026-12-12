@@ -128,11 +128,8 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.desktopEntry ?? "", "Exec=/xdg/ai.ideavo.Core/open-url %U");
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.desktopEntry ?? "", "Name=Core");
-        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
-        assert.include(
-          identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.t3tools.T3Code.desktop.png",
-        );
+        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/ideavo-core;");
+        assert.include(identity.desktopEntry ?? "", "Icon=/xdg/icons/ai.ideavo.Core.desktop.png");
         assert.equal(
           copyFileSyncMock.mock.calls.length,
           0,

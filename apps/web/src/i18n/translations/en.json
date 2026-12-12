@@ -15930,14 +15930,13 @@
   "e1fcc4b74faaae02": "Remove shortcut…",
   "efa55bbb1d3aa45e": "Review changes",
   "3e02b74615e20d82": "Manual setup",
-  "5d5c589966c37d41": [
-    "Turn capture off in T3 Code to stop it. Remove the shortcut from ",
+  "b384badd0fee271a": [
+    "Turn capture off in Core to stop it. Remove the shortcut from ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "to free up the keys."
+    " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
@@ -22544,7 +22543,7 @@
   "8b883c038d6b98a6": "Could not reject machine",
   "d87189f4efe88d9a": "Try again in a moment.",
   "cd54512f1e4f9f95": "Machines waiting to join",
-  "d0f0ffdbc8828415": [
+  "282b5d62436b6f88": [
     "Reported: ",
     {
       "i": 1,
@@ -22555,8 +22554,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code",
-    " ",
+    ", Core ",
     {
       "i": 3,
       "v": "v"

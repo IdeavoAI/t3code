@@ -16193,8 +16193,8 @@
   "e1fcc4b74faaae02": "Tastenkürzel entfernen…",
   "efa55bbb1d3aa45e": "Änderungen prüfen",
   "3e02b74615e20d82": "Manuelle Einrichtung",
-  "5d5c589966c37d41": [
-    "Deaktiviere die Aufnahme in T3 Code, um sie zu beenden. Entferne das Tastenkürzel aus ",
+  "b384badd0fee271a": [
+    "Deaktiviere die Aufnahme in Core, um sie zu beenden. Entferne das Tastenkürzel aus ",
     {
       "i": 1,
       "v": "v"
@@ -22911,7 +22911,7 @@
   "8b883c038d6b98a6": "Rechner konnte nicht abgelehnt werden",
   "d87189f4efe88d9a": "Versuche es gleich noch einmal.",
   "cd54512f1e4f9f95": "Rechner, die beitreten möchten",
-  "d0f0ffdbc8828415": [
+  "282b5d62436b6f88": [
     "Gemeldet: ",
     {
       "i": 1,
@@ -22922,7 +22922,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code ",
+    ", Core ",
     {
       "i": 3,
       "v": "v"

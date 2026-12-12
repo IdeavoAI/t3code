@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ai.ideavo.core</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Core</name>
+  <summary>Desktop GUI for coding agents</summary>
+  <developer id="ai.ideavo">
+    <name>Core</name>
+  </developer>
+  <description>
+    <p>
+      Core is a desktop app for coding agents. Work with your existing agent
+      subscriptions or Ideavo models, review code changes, and run commands in
+      your projects.
+    </p>
+  </description>
+  <launchable type="desktop-id">ideavo.desktop</launchable>
+  <icon type="stock">ideavo</icon>
+  <provides>
+    <binary>ideavo</binary>
+  </provides>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <url type="homepage">https://ideavo.ai</url>
+</component>

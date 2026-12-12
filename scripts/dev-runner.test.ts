@@ -364,7 +364,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           return captured?.IDEAVO_CORE_HOME;
         });
 
-      it.effect("prefers the worktree .t3 over an ambient T3CODE_HOME", () =>
+      it.effect("prefers the worktree .t3 over an ambient IDEAVO_CORE_HOME", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
