@@ -160,13 +160,11 @@ export const renderCliShim = (input: {
   ].join("\n");
 };
 
-export const COMMAND_NAME = "ideavo";
-
 export const launcherPath = (environment: DesktopEnvironment.DesktopEnvironment["Service"]) =>
   environment.path.join(
     environment.baseDir,
     "bin",
-    environment.platform === "win32" ? `${COMMAND_NAME}.cmd` : COMMAND_NAME,
+    environment.platform === "win32" ? "t3.cmd" : "t3",
   );
 
 export const install = Effect.gen(function* () {
