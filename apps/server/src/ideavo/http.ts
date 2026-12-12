@@ -131,6 +131,13 @@ export const ideavoHttpApiLayer = HttpApiBuilder.group(
         }),
       )
       .handle(
+        "ads",
+        Effect.fn("environment.ideavo.ads")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* ideavo.ads(args.payload);
+        }),
+      )
+      .handle(
         "signOut",
         Effect.fn("environment.ideavo.signOut")(function* (args) {
           yield* guard(args.endpoint.name);

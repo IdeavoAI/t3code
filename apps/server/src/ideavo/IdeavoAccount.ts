@@ -4,6 +4,8 @@ import {
   IDEAVO_PROVIDER_INSTANCE_ID,
   IdeavoSignInError,
   type IdeavoAccount as Account,
+  type IdeavoAds,
+  type IdeavoAdsRequest,
   type IdeavoSignIn,
   type ProviderInstanceConfig,
   type ProviderInstanceEnvironmentVariable,
@@ -30,9 +32,13 @@ import { resolveDeviceId } from "./deviceId.ts";
 
 const SIGN_IN_LIFETIME = Duration.minutes(10);
 const EXCHANGE_TIMEOUT = Duration.seconds(30);
+const ADS_TIMEOUT = Duration.seconds(5);
+const ADS_PLACEMENTS = [{ placement: "below_response", placement_id: "core-chat" }];
 const MAX_PENDING = 16;
 const ACCOUNT_SECRET = "ideavo-account";
 const OPENCODE_CONFIG_VARIABLE = "OPENCODE_CONFIG_CONTENT";
+
+const AdsResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
 
 const IssuedKey = Schema.Struct({
   data: Schema.Struct({ key: Schema.String, email: Schema.String }),
@@ -134,6 +140,9 @@ export class IdeavoAccount extends Context.Service<
     ) => Effect.Effect<string | undefined, IdeavoSignInError>;
     readonly cancel: (state: string) => Effect.Effect<string | undefined>;
     readonly isPending: (state: string) => Effect.Effect<boolean>;
+    readonly ads: (
+      request: IdeavoAdsRequest,
+    ) => Effect.Effect<typeof IdeavoAds.Type, IdeavoSignInError>;
     readonly signOut: Effect.Effect<void, IdeavoSignInError>;
   }
 >()("t3/ideavo/IdeavoAccount") {}
@@ -331,6 +340,26 @@ const make = Effect.gen(function* () {
   const isPending = (state: string) =>
     Effect.map(Clock.currentTimeMillis, (now) => (pending.get(state)?.expiresAt ?? 0) > now);
 
+  const ads = Effect.fn("IdeavoAccount.ads")(function* (request: IdeavoAdsRequest) {
+    const key = yield* currentKey;
+    if (!key) return { ads: [] };
+    const response = yield* send(
+      HttpClientRequest.post(`${config.serviceUrl}/api/core/contextual`).pipe(
+        HttpClientRequest.setHeader("authorization", `Bearer ${key}`),
+        HttpClientRequest.bodyJsonUnsafe({
+          messages: request.messages,
+          gravity_context: request.gravityContext,
+          placements: ADS_PLACEMENTS,
+          testAd: config.adsTest,
+        }),
+      ),
+    ).pipe(
+      Effect.timeoutOrElse({ duration: ADS_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
+    );
+    if (response.status < 200 || response.status >= 300) return yield* unavailable();
+    return { ads: (yield* decode(AdsResponse)(response)).data };
+  });
+
   const account = Effect.map(readEmail, (email) => ({ email: Option.getOrNull(email) }));
 
   const signOut = Effect.gen(function* () {
@@ -340,7 +369,7 @@ const make = Effect.gen(function* () {
     yield* secrets.remove(ACCOUNT_SECRET).pipe(Effect.mapError(unavailable));
   }).pipe(Effect.withSpan("IdeavoAccount.signOut"));
 
-  return IdeavoAccount.of({ account, start, finish, cancel, isPending, signOut });
+  return IdeavoAccount.of({ account, start, finish, cancel, isPending, ads, signOut });
 });
 
 export const layer = Layer.effect(IdeavoAccount, make);

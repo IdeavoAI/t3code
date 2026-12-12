@@ -99,6 +99,7 @@ import {
   type ResponseContextRecord,
   type ChatFileAttachment,
   type EnvironmentId,
+  IDEAVO_PROVIDER_INSTANCE_ID,
   type MessageId,
   type ModelSelection,
   type PreviewAnnotationPayload,
@@ -271,6 +272,7 @@ import {
   useClientSettings,
   useClientSettingsHydrated,
   useEnvironmentSettings,
+  useIdeavoSignedIn,
 } from "../hooks/useSettings";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
@@ -1358,6 +1360,11 @@ export default function ChatView(props: ChatViewProps) {
   const [chatCanvasStore] = useState(createChatCanvasStore);
 
   const latestRunSettled = isLatestRunSettled(activeLatestRun, activeRuntime);
+  const ideavoSignedIn = useIdeavoSignedIn(environmentId);
+  const showIdeavoAds =
+    ideavoSignedIn &&
+    (activeRuntime?.providerInstanceId ?? activeThread?.modelSelection.instanceId) ===
+      IDEAVO_PROVIDER_INSTANCE_ID;
   const activeThreadEnvironmentId = activeThread?.environmentId;
   const activeThreadProjectId = activeThread?.projectId;
   const activeProjectRef =
@@ -4115,6 +4122,15 @@ export default function ChatView(props: ChatViewProps) {
                   {...(onOpenWorktreeSetupTerminal ? { onOpenWorktreeSetupTerminal } : {})}
                   isPreparingWorktree={isPreparingWorktree}
                   footer={timelineFooter}
+                  {...(showIdeavoAds && activeThread
+                    ? {
+                        ideavoAds: {
+                          environmentId,
+                          threadId: activeThread.id,
+                          responding: !latestRunSettled,
+                        },
+                      }
+                    : {})}
                   footerStatus={
                     shownThreadSyncPhase === null ? null : (
                       <ThreadSyncStatus phase={shownThreadSyncPhase} />

@@ -69,6 +69,8 @@ import {
 } from "./baseSchemas.ts";
 import {
   IdeavoAccount,
+  IdeavoAds,
+  IdeavoAdsRequest,
   IdeavoSignIn,
   IdeavoSignInError,
   IdeavoSignInRequest,
@@ -1183,6 +1185,14 @@ class EnvironmentIdeavoHttpApi extends HttpApiGroup.make("ideavo")
       payload: IdeavoSignInStatusRequest,
       success: IdeavoSignInStatus,
       error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("ads", "/api/ideavo/ads", {
+      headers: OptionalBearerHeaders,
+      payload: IdeavoAdsRequest,
+      success: IdeavoAds,
+      error: [...EnvironmentScopedOperationErrors, IdeavoSignInError],
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
