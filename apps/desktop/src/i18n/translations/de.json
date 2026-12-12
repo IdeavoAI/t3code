@@ -45,38 +45,38 @@
   "ca150e454136e6e8": "Core verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL.",
   "1d2cdba7f33a334f": "Das WSL-Backend konnte nicht starten",
   "5dab283ccfd8bd21": "Es wird auf das Windows-Backend ausgewichen, damit Core sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist.",
-  "f2fcf18e12c0e62e": "Ein anderer T3-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `t3 update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `t3 service uninstall` aus und installiere ihn optional mit `t3 service install` aus einer aktuellen CLI neu. Verwende `npx t3@latest`, wenn `t3` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem T3-Home des Dienstes. Öffne T3 Code dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln.",
-  "f8a451b31416092a": [
-    "Der T3-Code-Hintergrunddienst verwendet dieses T3-Home (PID ",
+  "9b3b971b1c8d426f": "Ein anderer Core-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `t3 update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `t3 service uninstall` aus und installiere ihn optional mit `t3 service install` aus einer aktuellen CLI neu. Verwende `npx t3@latest`, wenn `t3` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem T3-Home des Dienstes. Öffne Core dann erneut. Du kannst auch ein separates IDEAVO_CORE_HOME setzen und mit dem laufenden Server koppeln.",
+  "9574866ac64e1f66": [
+    "Der Core-Hintergrunddienst verwendet dieses T3-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     ", Version ",
     ["version"],
-    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne T3 Code dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne Core dann erneut. Du kannst auch ein separates IDEAVO_CORE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "d330689bf4d09b3c": [
-    "Der T3-Code-Hintergrunddienst verwendet dieses T3-Home (PID ",
+  "74d34e0136dfd7e5": [
+    "Der Core-Hintergrunddienst verwendet dieses T3-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
-    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne T3 Code dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne Core dann erneut. Du kannst auch ein separates IDEAVO_CORE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "57a607f86f2e172e": [
-    "Ein anderer T3-Code-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
+  "e4d618220ab7a403": [
+    "Ein anderer Core-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     ", Version ",
     ["version"],
-    "). Wenn eine T3-Code-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne T3 Code erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Wenn eine Core-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne Core erneut. Du kannst auch ein separates IDEAVO_CORE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "ced465c680b76749": [
-    "Ein anderer T3-Code-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
+  "687c20ecb824030f": [
+    "Ein anderer Core-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
-    "). Wenn eine T3-Code-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne T3 Code erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Wenn eine Core-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne Core erneut. Du kannst auch ein separates IDEAVO_CORE_HOME setzen und mit dem laufenden Server koppeln."
   ],
   "8d0e24a49eef1cd1": "Prüfe den Entwicklungsserver und versuche es erneut.",
   "84da4a267b180590": "Baue die Web-App in diesen Ordner. Das Fenster lädt neu, sobald index.html erscheint.",

@@ -351,7 +351,7 @@ const nullPath = (
   return undefined;
 };
 
-/** A device configuration profile that installs `document` for `com.t3tools.t3code`. */
+/** A device configuration profile that installs `document` for `ai.ideavo.core`. */
 export function macosProfile(
   document: ManagedPolicyDocument,
   uuids: { readonly profile: string; readonly payload: string },
@@ -372,8 +372,8 @@ export function macosProfile(
     PayloadContent: [
       {
         PayloadDisplayName: "Core policy",
-        PayloadIdentifier: `com.t3tools.t3code.policy.${uuids.payload}`,
-        PayloadType: "com.t3tools.t3code",
+        PayloadIdentifier: `ai.ideavo.core.policy.${uuids.payload}`,
+        PayloadType: "ai.ideavo.core",
         PayloadUUID: uuids.payload,
         PayloadVersion: 1,
         ...document,
@@ -381,7 +381,7 @@ export function macosProfile(
     ],
     PayloadDescription: "Configures Core for every user on this Mac.",
     PayloadDisplayName: `Core policy for ${document.organization}`,
-    PayloadIdentifier: `com.t3tools.t3code.policy`,
+    PayloadIdentifier: `ai.ideavo.core.policy`,
     PayloadOrganization: document.organization,
     PayloadScope: "System",
     PayloadType: "Configuration",

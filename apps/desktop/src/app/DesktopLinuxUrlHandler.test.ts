@@ -272,7 +272,7 @@ describe("DesktopLinuxUrlHandler", () => {
         DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
           displayName: "Core (Alpha)",
           execTarget: process.execPath,
-          scheme: "t3code",
+          scheme: "ideavo-core",
           iconPath: "/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.png",
         }),
       );

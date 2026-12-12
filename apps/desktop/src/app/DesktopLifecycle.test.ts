@@ -267,7 +267,7 @@ describe("DesktopLifecycle", () => {
           "/opt/Core/t3code",
           "--no-sandbox",
           "T3CODE://pair?token=spent",
-          "t3code://new?prompt=hello",
+          "ideavo-core://new?prompt=hello",
         ]),
       );
 
