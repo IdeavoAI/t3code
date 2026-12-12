@@ -1,3 +1,4 @@
+import type { IdeavoAdsRequest } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -57,6 +58,14 @@ export const getIdeavoSignInStatus = (prepared: PreparedConnection, state: strin
     method: "POST",
     path: (urls) => urls.signInStatus(),
     run: ({ client, headers }) => client.signInStatus({ headers, payload: { state } }),
+  });
+
+export const getIdeavoAds = (prepared: PreparedConnection, payload: IdeavoAdsRequest) =>
+  request({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.ads(),
+    run: ({ client, headers }) => client.ads({ headers, payload }),
   });
 
 export const signOutOfIdeavo = (prepared: PreparedConnection) =>

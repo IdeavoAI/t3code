@@ -3,6 +3,7 @@ import { type ComponentProps, useLayoutEffect } from "react";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
 import type { TimelineEntriesInput, TimelineEntry } from "../../session-logic";
 import { useThreadNodes, useTimelineVisibleTurnItems } from "../../state/entities";
+import { IdeavoAdsProvider, IdeavoLiveAd } from "./IdeavoChatAd";
 import {
   peekRememberedThreadTimeline,
   rememberReadyThreadTimeline,
@@ -26,8 +27,10 @@ export function ThreadTimeline({
   activeThreadKey,
   syncing,
   detailLoading,
+  ideavoAds,
   ...timelineProps
 }: Omit<ComponentProps<typeof MessagesTimeline>, "timelineEntries"> & {
+  ideavoAds?: Omit<ComponentProps<typeof IdeavoAdsProvider>, "entries" | "children">;
   /** Null until the thread's detail may load; see resolveThreadDetailRef. */
   threadDetailRef: ScopedThreadRef | null;
   /** Without the nodes: every tool call replaces them, so the timeline reads them itself. */
@@ -64,9 +67,30 @@ export function ThreadTimeline({
     }
     rememberReadyThreadTimeline({ threadKey: activeThreadKey, entries });
   }, [activeThreadKey, detailLoading, entries]);
-  return (
+  const timeline = (
     <FileLinkOpenerContext value={openFileLinkFromChat}>
-      <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+      <MessagesTimeline
+        {...timelineProps}
+        {...(ideavoAds?.responding
+          ? {
+              footer: (
+                <>
+                  {timelineProps.footer}
+                  <IdeavoLiveAd />
+                </>
+              ),
+            }
+          : {})}
+        syncing={syncing}
+        timelineEntries={displayedEntries}
+      />
     </FileLinkOpenerContext>
+  );
+  return ideavoAds ? (
+    <IdeavoAdsProvider {...ideavoAds} entries={displayedEntries}>
+      {timeline}
+    </IdeavoAdsProvider>
+  ) : (
+    timeline
   );
 }

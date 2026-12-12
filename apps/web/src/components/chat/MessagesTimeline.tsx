@@ -159,6 +159,7 @@ import {
 } from "./TimelineWorkGroupRows";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { UserMessageRow } from "./TimelineUserMessageRow";
+import { IdeavoTimelineAd } from "./IdeavoChatAd";
 import {
   AssistantTimelineRow,
   AssistantMetaTimelineRow,
@@ -2272,6 +2273,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "working" ? <WorkingTimelineRow row={row} /> : null}
       {row.kind === "worktree-setup" ? <WorktreeSetupTimelineRow row={row} /> : null}
       {row.kind === "event" ? <V2EventTimelineRow row={row} /> : null}
+      <IdeavoTimelineAd row={row} />
     </div>
   );
 });

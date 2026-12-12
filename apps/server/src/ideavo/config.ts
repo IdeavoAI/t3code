@@ -25,5 +25,7 @@ export const ideavoConfig = Effect.gen(function* () {
       Config.withDefault("https://models.ideavo.ai"),
     ),
     webUrl: Config.String("IDEAVO_WEB_URL").pipe(Config.withDefault(defaults.webUrl)),
+    // Gravity test ads until ads go live.
+    adsTest: Config.Boolean("IDEAVO_ADS_TEST").pipe(Config.withDefault(true)),
   });
 });

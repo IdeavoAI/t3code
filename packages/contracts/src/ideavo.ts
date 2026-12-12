@@ -19,6 +19,18 @@ export const IdeavoSignInStatusRequest = Schema.Struct({
 });
 export const IdeavoSignInStatus = Schema.Struct({ pending: Schema.Boolean });
 export const IdeavoAccount = Schema.Struct({ email: Schema.NullOr(Schema.String) });
+export const IdeavoAdMessage = Schema.Struct({
+  role: Schema.Literals(["user", "assistant"]),
+  content: Schema.String,
+});
+export type IdeavoAdMessage = typeof IdeavoAdMessage.Type;
+export const IdeavoAdsRequest = Schema.Struct({
+  messages: Schema.NonEmptyArray(IdeavoAdMessage),
+  // Gravity's gravityContext() from the client, forwarded as-is.
+  gravityContext: Schema.Record(Schema.String, Schema.Unknown),
+});
+export type IdeavoAdsRequest = typeof IdeavoAdsRequest.Type;
+export const IdeavoAds = Schema.Struct({ ads: Schema.Array(Schema.Unknown) });
 export type IdeavoAccount = typeof IdeavoAccount.Type;
 
 export class IdeavoSignInError extends Schema.TaggedError<IdeavoSignInError>()(
