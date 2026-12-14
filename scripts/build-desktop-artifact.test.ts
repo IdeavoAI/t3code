@@ -350,14 +350,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
       assert.isNull(preview.publish);
       assert.isNull(previewChannel.publish);
-      assert.deepStrictEqual(release.publish, [
-        {
-          provider: "github",
-          owner: "pingdotgg",
-          repo: "t3code",
-          releaseType: "release",
-        },
-      ]);
+      // Core ships without an update feed, so release builds never check for updates.
+      assert.isNull(release.publish);
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
@@ -398,7 +392,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   it.effect("names updatable AppImages without a version and apart per channel", () =>
     Effect.gen(function* () {
       const appImageName = (version: string) =>
-        createBuildConfig("linux", "AppImage", version, false, false, undefined, undefined).pipe(
+        createBuildConfig("linux", "AppImage", version, false, true, undefined, undefined).pipe(
           Effect.map((config) => (config.appImage as { artifactName: string }).artifactName),
         );
 

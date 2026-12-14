@@ -33,7 +33,7 @@ import { resolveDeviceId } from "./deviceId.ts";
 const SIGN_IN_LIFETIME = Duration.minutes(10);
 const EXCHANGE_TIMEOUT = Duration.seconds(30);
 const ADS_TIMEOUT = Duration.seconds(5);
-const ADS_PLACEMENTS = [{ placement: "below_response", placement_id: "core-chat" }];
+const ADS_PLACEMENTS = [{ placement: "below_response", placement_id: "core_chat" }];
 const MAX_PENDING = 16;
 const ACCOUNT_SECRET = "ideavo-account";
 const OPENCODE_CONFIG_VARIABLE = "OPENCODE_CONFIG_CONTENT";
