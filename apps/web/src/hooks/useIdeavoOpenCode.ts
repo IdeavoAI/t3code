@@ -5,6 +5,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import {
+  AuthProvidersManageScope,
   type EnvironmentId,
   IDEAVO_PROVIDER_INSTANCE_ID,
   type ServerProvider,
@@ -16,6 +17,7 @@ import { useState } from "react";
 import { m } from "../i18n/messages";
 import { useEnvironmentQuery } from "../state/query";
 import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../state/server";
+import { useEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
 
 const QUIET = { reportFailure: false, reportDefect: false } as const;
@@ -28,7 +30,9 @@ export function useIdeavoOpenCode(environmentId: EnvironmentId | null) {
     environmentId ? providersIgnoringCheckedAtAtom(environmentId) : noProvidersAtom,
   );
   const provider = providers.find((entry) => entry.instanceId === IDEAVO_PROVIDER_INSTANCE_ID);
-  const canInstall = provider?.setup?.canInstall === true;
+  // Installing a provider's CLI is a provider-management action on the server.
+  const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  const canInstall = canManage && provider?.setup?.canInstall === true;
   const target =
     environmentId && canInstall
       ? { environmentId, input: { instanceId: IDEAVO_PROVIDER_INSTANCE_ID } }
