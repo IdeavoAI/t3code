@@ -68,8 +68,8 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
         ) : undefined
       }
       control={
-        openCode.missing ? (
-          openCode.canInstall ? (
+        <div className="flex items-center gap-2">
+          {openCode.missing && openCode.canInstall ? (
             <Button
               size="sm"
               variant="outline"
@@ -78,22 +78,28 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
             >
               {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
             </Button>
-          ) : undefined
-        ) : ideavo.signedIn ? (
-          <Button size="sm" variant="outline" disabled={signingOut} onClick={() => void signOut()}>
-            {gt`Sign out`}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={ideavo.starting}
-            onClick={() => void ideavo.signIn()}
-          >
-            <IdeavoIcon aria-hidden />
-            {ideavo.waiting ? gt`Sign in again` : gt`Sign in with Ideavo`}
-          </Button>
-        )
+          ) : null}
+          {ideavo.signedIn ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={signingOut}
+              onClick={() => void signOut()}
+            >
+              {gt`Sign out`}
+            </Button>
+          ) : openCode.missing ? null : (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={ideavo.starting}
+              onClick={() => void ideavo.signIn()}
+            >
+              <IdeavoIcon aria-hidden />
+              {ideavo.waiting ? gt`Sign in again` : gt`Sign in with Ideavo`}
+            </Button>
+          )}
+        </div>
       }
     />
   );
