@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react";
 import { useState } from "react";
+import { useIdeavoOpenCode } from "../../hooks/useIdeavoOpenCode";
 import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
@@ -17,13 +18,14 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
   const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const ideavo = useIdeavoSignIn(environmentId);
+  const openCode = useIdeavoOpenCode(environmentId);
   const [account] = useCloudRead(canManage && ideavo.signedIn ? prepared : null, getIdeavoAccount);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
 
   if (!canManage || prepared === null) return null;
   const email = AsyncResult.isSuccess(account) ? (account.value?.email ?? null) : null;
-  const error = signOutError || ideavo.error;
+  const error = signOutError || (openCode.missing ? openCode.error : ideavo.error);
 
   const signOut = async () => {
     setSignOutError("");
@@ -46,11 +48,17 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
           : gt`Ideavo models`
       }
       description={
-        ideavo.signedIn
-          ? gt`Ideavo models are ready to use in the model picker.`
-          : ideavo.waiting
-            ? gt`Finish signing in in your browser, then come back here.`
-            : gt`Sign in with your Ideavo account to use Ideavo models.`
+        openCode.missing
+          ? openCode.installing
+            ? gt`Installing OpenCode, which runs Ideavo models.`
+            : openCode.canInstall
+              ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
+              : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
+          : ideavo.signedIn
+            ? gt`Ideavo models are ready to use in the model picker.`
+            : ideavo.waiting
+              ? gt`Finish signing in in your browser, then come back here.`
+              : gt`Sign in with your Ideavo account to use Ideavo models.`
       }
       status={
         error ? (
@@ -60,7 +68,18 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
         ) : undefined
       }
       control={
-        ideavo.signedIn ? (
+        openCode.missing ? (
+          openCode.canInstall ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={openCode.installing}
+              onClick={() => void openCode.install()}
+            >
+              {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
+            </Button>
+          ) : undefined
+        ) : ideavo.signedIn ? (
           <Button size="sm" variant="outline" disabled={signingOut} onClick={() => void signOut()}>
             {gt`Sign out`}
           </Button>

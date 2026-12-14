@@ -23025,5 +23025,10 @@
   "2f6d26635f036420": "Använd Ideavo-modeller",
   "8c3cd5db1f9c4a7f": "Öppna igen",
   "7101782fd38c15a4": "Logga in på Ideavo för att använda den här modellen",
-  "5a57bf3298cf55c7": "Annons"
+  "5a57bf3298cf55c7": "Annons",
+  "cb5c417dfb6cb98f": "OpenCode installerades inte. Försök igen.",
+  "98c4fc6c73af77f5": "Installerar OpenCode, som kör Ideavo-modeller.",
+  "1328fb932869a724": "Ideavo-modeller körs på OpenCode. Installera det och logga sedan in.",
+  "489f12db5267174b": "Ideavo-modeller körs på OpenCode. Installera det från opencode.ai och logga sedan in.",
+  "3a034d557754af1c": "Installera OpenCode"
 }

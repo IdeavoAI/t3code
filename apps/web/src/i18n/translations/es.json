@@ -23176,5 +23176,10 @@
   "2f6d26635f036420": "Usar modelos de Ideavo",
   "8c3cd5db1f9c4a7f": "Abrir de nuevo",
   "7101782fd38c15a4": "Inicia sesión en Ideavo para usar este modelo",
-  "5a57bf3298cf55c7": "Anuncio"
+  "5a57bf3298cf55c7": "Anuncio",
+  "cb5c417dfb6cb98f": "OpenCode no se instaló. Inténtalo de nuevo.",
+  "98c4fc6c73af77f5": "Instalando OpenCode, que ejecuta los modelos de Ideavo.",
+  "1328fb932869a724": "Los modelos de Ideavo funcionan con OpenCode. Instálalo y luego inicia sesión.",
+  "489f12db5267174b": "Los modelos de Ideavo funcionan con OpenCode. Instálalo desde opencode.ai y luego inicia sesión.",
+  "3a034d557754af1c": "Instalar OpenCode"
 }

@@ -21611,5 +21611,10 @@
   "2f6d26635f036420": "使用 Ideavo 模型",
   "8c3cd5db1f9c4a7f": "再次打开",
   "7101782fd38c15a4": "登录 Ideavo 后即可使用此模型",
-  "5a57bf3298cf55c7": "广告"
+  "5a57bf3298cf55c7": "广告",
+  "cb5c417dfb6cb98f": "OpenCode 未能安装。请重试。",
+  "98c4fc6c73af77f5": "正在安装运行 Ideavo 模型的 OpenCode。",
+  "1328fb932869a724": "Ideavo 模型在 OpenCode 上运行。请先安装，然后登录。",
+  "489f12db5267174b": "Ideavo 模型在 OpenCode 上运行。请从 opencode.ai 安装，然后登录。",
+  "3a034d557754af1c": "安装 OpenCode"
 }

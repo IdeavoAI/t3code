@@ -291,8 +291,8 @@ const make = Effect.gen(function* () {
     ).pipe(Effect.provide(deviceIdContext)),
   );
 
-  // One exchange at a time and no retries: overlapping requests for this device could leave a
-  // replaced key cached as valid by the router.
+  // One account change at a time, through saving the key and email, and no retries: overlapping
+  // requests for this device could leave a replaced key cached as valid by the router.
   const finish = Effect.fn("IdeavoAccount.finish")(function* (state: string, code: string) {
     const entry = pending.get(state);
     pending.delete(state);
@@ -316,7 +316,6 @@ const make = Effect.gen(function* () {
         duration: EXCHANGE_TIMEOUT,
         orElse: () => Effect.fail(unavailable()),
       }),
-      exchanges.withPermits(1),
     );
     if (issued.status >= 400 && issued.status < 500)
       return yield* new IdeavoSignInError({ reason: "rejected" });
@@ -328,7 +327,7 @@ const make = Effect.gen(function* () {
       .set(ACCOUNT_SECRET, new TextEncoder().encode(email))
       .pipe(Effect.mapError(unavailable));
     return entry.returnUrl;
-  });
+  }, exchanges.withPermits(1));
 
   const cancel = Effect.fn("IdeavoAccount.cancel")(function* (state: string) {
     const entry = pending.get(state);
@@ -367,7 +366,7 @@ const make = Effect.gen(function* () {
     if (key) yield* revoke(key);
     yield* updateInstance({ key: null });
     yield* secrets.remove(ACCOUNT_SECRET).pipe(Effect.mapError(unavailable));
-  }).pipe(Effect.withSpan("IdeavoAccount.signOut"));
+  }).pipe(exchanges.withPermits(1), Effect.withSpan("IdeavoAccount.signOut"));
 
   return IdeavoAccount.of({ account, start, finish, cancel, isPending, ads, signOut });
 });

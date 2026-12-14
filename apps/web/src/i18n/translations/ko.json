@@ -22001,5 +22001,10 @@
   "2f6d26635f036420": "Ideavo 모델 사용",
   "8c3cd5db1f9c4a7f": "다시 열기",
   "7101782fd38c15a4": "이 모델을 사용하려면 Ideavo에 로그인하세요",
-  "5a57bf3298cf55c7": "광고"
+  "5a57bf3298cf55c7": "광고",
+  "cb5c417dfb6cb98f": "OpenCode를 설치하지 못했습니다. 다시 시도하세요.",
+  "98c4fc6c73af77f5": "Ideavo 모델을 실행하는 OpenCode를 설치하는 중입니다.",
+  "1328fb932869a724": "Ideavo 모델은 OpenCode에서 실행됩니다. 설치한 다음 로그인하세요.",
+  "489f12db5267174b": "Ideavo 모델은 OpenCode에서 실행됩니다. opencode.ai에서 설치한 다음 로그인하세요.",
+  "3a034d557754af1c": "OpenCode 설치"
 }

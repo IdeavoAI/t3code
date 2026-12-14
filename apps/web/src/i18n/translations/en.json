@@ -22889,5 +22889,10 @@
   "2f6d26635f036420": "Use Ideavo models",
   "8c3cd5db1f9c4a7f": "Open again",
   "7101782fd38c15a4": "Sign in to Ideavo to use this model",
-  "5a57bf3298cf55c7": "Ad"
+  "5a57bf3298cf55c7": "Ad",
+  "cb5c417dfb6cb98f": "OpenCode didn’t install. Try again.",
+  "98c4fc6c73af77f5": "Installing OpenCode, which runs Ideavo models.",
+  "1328fb932869a724": "Ideavo models run on OpenCode. Install it, then sign in.",
+  "489f12db5267174b": "Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.",
+  "3a034d557754af1c": "Install OpenCode"
 }

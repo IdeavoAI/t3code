@@ -1150,11 +1150,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
   const ideavoSignedIn = useIdeavoSignedIn(environmentId);
-  const providerSendBlockReason =
-    getAntigravitySendBlockReason(selectedProviderEntry?.snapshot, selectedModel, m) ??
-    (selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID && !ideavoSignedIn
-      ? gt`Sign in to Ideavo to use this model`
-      : null);
+  const ideavoSelected =
+    multipleModelSelections === null
+      ? selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID
+      : multipleModelSelections.some(
+          (selection) => selection.instanceId === IDEAVO_PROVIDER_INSTANCE_ID,
+        );
+  const ideavoSendBlockReason =
+    ideavoSelected && !ideavoSignedIn ? gt`Sign in to Ideavo to use this model` : null;
+  const providerSendBlockReason = getAntigravitySendBlockReason(
+    selectedProviderEntry?.snapshot,
+    selectedModel,
+    m,
+  );
   const sendDisabledReason =
     externalSendDisabledReason ??
     (multipleModelSelections?.length === 0 ? gt`Select at least one model.` : null) ??
@@ -1162,6 +1170,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? attachmentBlockReason
       : (attachmentBlockReason ??
         runtimeModeCeilingDenial ??
+        ideavoSendBlockReason ??
         (multipleModelSelections === null ? providerSendBlockReason : null)));
   const isSendDisabled = sendDisabledReason !== null;
   const selectedProviderStatus = selectedProviderEntry?.snapshot ?? null;
@@ -4036,7 +4045,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             : null,
         providerAvailable:
           multipleModelSelections !== null ||
-          (!noProviderAvailable && providerSendBlockReason === null),
+          (!noProviderAvailable &&
+            providerSendBlockReason === null &&
+            ideavoSendBlockReason === null),
         selectedProvider,
         selectedModel,
         selectedProviderModels,

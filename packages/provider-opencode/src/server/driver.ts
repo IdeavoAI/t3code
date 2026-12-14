@@ -303,13 +303,26 @@ const createOpenCodeInstance = (instanceDriverKind: ProviderDriverKind) =>
       driverKind: instanceDriverKind,
       instanceId,
     });
-    const stampIdentity = withInstanceIdentity({
+    const stampInstanceIdentity = withInstanceIdentity({
       instanceId,
       driverKind: instanceDriverKind,
       displayName,
       accentColor,
       continuationGroupKey: continuationIdentity.continuationKey,
     });
+    // OpenCode's install script puts `opencode` where the default binary path finds it.
+    const canInstall = ["", "opencode"].includes(config.binaryPath.trim());
+    const stampIdentity = (provider: Parameters<typeof stampInstanceIdentity>[0]) => {
+      const stamped = stampInstanceIdentity(provider);
+      return {
+        ...stamped,
+        setup: {
+          ...stamped.setup,
+          canAuthenticate: stamped.setup?.canAuthenticate ?? false,
+          canInstall,
+        },
+      };
+    };
     const effectiveConfig = {
       ...config,
       enabled,

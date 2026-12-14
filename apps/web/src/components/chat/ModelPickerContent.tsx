@@ -1,5 +1,6 @@
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
+import { useIdeavoOpenCode } from "~/hooks/useIdeavoOpenCode";
 import { useIdeavoSignIn } from "~/hooks/useIdeavoSignIn";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
@@ -208,12 +209,24 @@ function modelJumpLabelsByKey(
 
 function IdeavoSignInCard({
   ideavo,
+  openCode,
   className,
 }: {
   ideavo: ReturnType<typeof useIdeavoSignIn>;
+  openCode: ReturnType<typeof useIdeavoOpenCode>;
   className?: string;
 }) {
   const gt = useGT();
+  const error = openCode.missing ? openCode.error : ideavo.error;
+  const description = openCode.missing
+    ? openCode.installing
+      ? gt`Installing OpenCode, which runs Ideavo models.`
+      : openCode.canInstall
+        ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
+        : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
+    : ideavo.waiting
+      ? gt`Finish signing in in your browser, then come back here.`
+      : gt`Sign in with your Ideavo account to use these models.`;
   return (
     <div
       className={cn(
@@ -227,24 +240,34 @@ function IdeavoSignInCard({
         <p
           className={cn(
             "mt-0.5 text-xs leading-snug",
-            ideavo.error ? "text-destructive" : "text-muted-foreground",
+            error ? "text-destructive" : "text-muted-foreground",
           )}
-          role={ideavo.error ? "alert" : undefined}
+          role={error ? "alert" : undefined}
         >
-          {ideavo.error ||
-            (ideavo.waiting
-              ? gt`Finish signing in in your browser, then come back here.`
-              : gt`Sign in with your Ideavo account to use these models.`)}
+          {error || description}
         </p>
       </div>
-      <Button
-        size="xs"
-        variant="outline"
-        disabled={ideavo.starting}
-        onClick={() => void ideavo.signIn()}
-      >
-        {ideavo.waiting ? gt`Open again` : gt`Sign in`}
-      </Button>
+      {openCode.missing ? (
+        openCode.canInstall ? (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={openCode.installing}
+            onClick={() => void openCode.install()}
+          >
+            {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
+          </Button>
+        ) : null
+      ) : (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={ideavo.starting}
+          onClick={() => void ideavo.signIn()}
+        >
+          {ideavo.waiting ? gt`Open again` : gt`Sign in`}
+        </Button>
+      )}
     </div>
   );
 }
@@ -440,6 +463,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const highlightedModelKeyRef = useRef<string | null>(null);
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
   const ideavo = useIdeavoSignIn(props.environmentId);
+  const openCode = useIdeavoOpenCode(props.environmentId);
   const activeEntry = props.instanceEntries.find(
     (entry) => entry.instanceId === props.activeInstanceId,
   );
@@ -1196,9 +1220,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             />
 
             {selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID &&
-            !ideavo.signedIn &&
+            (!ideavo.signedIn || openCode.missing) &&
             !isSearching ? (
-              <IdeavoSignInCard ideavo={ideavo} />
+              <IdeavoSignInCard ideavo={ideavo} openCode={openCode} />
             ) : null}
             <ModelPickerList
               listRef={modelListRef}
