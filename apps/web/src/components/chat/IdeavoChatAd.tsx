@@ -38,7 +38,7 @@ import type { TimelineRow } from "./timelineRowContext";
 const MAX_AD_CONTEXT_MESSAGES = 12;
 const AD_REFRESH_INTERVAL = 60_000;
 const IN_VIEW_RATIO = 0.5;
-const PLACEMENT_ID = "core-chat";
+const PLACEMENT_ID = "core_chat";
 
 interface AdTurn {
   // The user message that opened the turn; its slot keeps this key as the reply grows

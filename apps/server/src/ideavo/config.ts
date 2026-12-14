@@ -18,14 +18,14 @@ const DEVELOPMENT = {
 export const ideavoConfig = Effect.gen(function* () {
   const { devUrl } = yield* ServerConfig.ServerConfig;
   const defaults = devUrl === undefined ? PRODUCTION : DEVELOPMENT;
-  return yield* Config.all({
+  const urls = yield* Config.all({
     serviceUrl: Config.String("IDEAVO_SERVICE_URL").pipe(Config.withDefault(defaults.serviceUrl)),
     routerUrl: Config.String("IDEAVO_ROUTER_URL").pipe(Config.withDefault(defaults.routerUrl)),
     modelsUrl: Config.String("IDEAVO_MODELS_URL").pipe(
       Config.withDefault("https://models.ideavo.ai"),
     ),
     webUrl: Config.String("IDEAVO_WEB_URL").pipe(Config.withDefault(defaults.webUrl)),
-    // Gravity test ads until ads go live.
-    adsTest: Config.Boolean("IDEAVO_ADS_TEST").pipe(Config.withDefault(true)),
   });
+  // Like the Ideavo web app, dev builds ask Gravity for test ads.
+  return { ...urls, adsTest: devUrl !== undefined };
 });

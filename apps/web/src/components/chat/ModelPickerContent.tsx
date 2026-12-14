@@ -206,7 +206,7 @@ function modelJumpLabelsByKey(
   return mapping.size > 0 ? mapping : EMPTY_MODEL_JUMP_LABELS;
 }
 
-export function IdeavoSignInCard({
+function IdeavoSignInCard({
   ideavo,
   className,
 }: {
