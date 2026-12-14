@@ -40,6 +40,7 @@ import {
   usePersistEnvironmentProviderInstanceMutation,
 } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
+import { useIdeavoOpenCode } from "../../hooks/useIdeavoOpenCode";
 import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
 import { useManagedPolicy } from "../../state/managedPolicy";
 import { providersIgnoringCheckedAtAtom } from "../../state/server";
@@ -319,6 +320,8 @@ export function AddProviderInstanceDialog({
   );
 
   const ideavo = useIdeavoSignIn(environmentId);
+  const openCode = useIdeavoOpenCode(environmentId);
+  const ideavoError = openCode.missing ? openCode.error : ideavo.error;
   const offersIdeavo = options.some((option) => option.driverKind === IDEAVO_DRIVER_KIND);
 
   const [step, setStep] = useState(0);
@@ -620,16 +623,22 @@ export function AddProviderInstanceDialog({
                     <p
                       className={cn(
                         "text-sm",
-                        ideavo.error ? "text-destructive" : "text-muted-foreground",
+                        ideavoError ? "text-destructive" : "text-muted-foreground",
                       )}
-                      role={ideavo.error ? "alert" : undefined}
+                      role={ideavoError ? "alert" : undefined}
                     >
-                      {ideavo.error ||
-                        (ideavo.signedIn
-                          ? gt`Ideavo models are ready to use in the model picker.`
-                          : ideavo.waiting
-                            ? gt`Finish signing in in your browser, then come back here.`
-                            : gt`Sign in with your Ideavo account to use these models.`)}
+                      {ideavoError ||
+                        (openCode.missing
+                          ? openCode.installing
+                            ? gt`Installing OpenCode, which runs Ideavo models.`
+                            : openCode.canInstall
+                              ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
+                              : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
+                          : ideavo.signedIn
+                            ? gt`Ideavo models are ready to use in the model picker.`
+                            : ideavo.waiting
+                              ? gt`Finish signing in in your browser, then come back here.`
+                              : gt`Sign in with your Ideavo account to use these models.`)}
                     </p>
                   ) : null}
                   {agentsAllowed ? (
@@ -895,7 +904,18 @@ export function AddProviderInstanceDialog({
                   )}
                 </Button>
               ) : ideavoSelected ? (
-                ideavo.signedIn ? (
+                openCode.missing ? (
+                  openCode.canInstall ? (
+                    <Button
+                      key="install-opencode"
+                      size="sm"
+                      disabled={openCode.installing}
+                      onClick={() => void openCode.install()}
+                    >
+                      {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
+                    </Button>
+                  ) : null
+                ) : ideavo.signedIn ? (
                   <Button key="done" size="sm" onClick={close}>
                     {gt`Done`}
                   </Button>

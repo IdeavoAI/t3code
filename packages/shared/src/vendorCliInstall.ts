@@ -19,6 +19,12 @@ const VENDOR_CLI_INSTALL_COMMANDS = {
     posix: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
     windows: "irm https://antigravity.google/cli/install.ps1 | iex",
   },
+  // Ideavo runs on OpenCode. Its script has no Windows build, so Windows uses its npm package.
+  opencode: {
+    binary: "opencode",
+    posix: "curl -fsSL https://opencode.ai/install | bash",
+    windows: "npm install -g opencode-ai",
+  },
 } as const;
 
 export type VendorCliInstallDriver = keyof typeof VENDOR_CLI_INSTALL_COMMANDS;
@@ -58,7 +64,10 @@ function vendorCliInstallDirectory(
       ? Object.entries(input.env).findLast(([key]) => key.toUpperCase() === name)?.[1]
       : input.env[name]
     )?.trim() || undefined;
-  if (!windows) return `${read("HOME") ?? input.home}/.local/bin`;
+  if (!windows) {
+    const home = read("HOME") ?? input.home;
+    return driver === "opencode" ? `${home}/.opencode/bin` : `${home}/.local/bin`;
+  }
   const profile = read("USERPROFILE") ?? input.home;
   const localAppData = read("LOCALAPPDATA") ?? `${profile}\\AppData\\Local`;
   switch (driver) {
@@ -68,6 +77,8 @@ function vendorCliInstallDirectory(
       return `${localAppData}\\Programs\\OpenAI\\Codex\\bin`;
     case "antigravity":
       return `${localAppData}\\agy\\bin`;
+    case "opencode":
+      return `${read("APPDATA") ?? `${profile}\\AppData\\Roaming`}\\npm`;
   }
 }
 

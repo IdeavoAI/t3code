@@ -1,0 +1,73 @@
+import { useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  type EnvironmentId,
+  IDEAVO_PROVIDER_INSTANCE_ID,
+  type ServerProvider,
+} from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
+import { useGT, useMessages } from "gt-react";
+import { useState } from "react";
+
+import { m } from "../i18n/messages";
+import { useEnvironmentQuery } from "../state/query";
+import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../state/server";
+import { useAtomCommand } from "../state/use-atom-command";
+
+const QUIET = { reportFailure: false, reportDefect: false } as const;
+const noProvidersAtom = Atom.make<ReadonlyArray<ServerProvider>>([]);
+
+/** Ideavo runs on the OpenCode CLI: whether it is missing here, and an install for it. */
+export function useIdeavoOpenCode(environmentId: EnvironmentId | null) {
+  const gt = useGT();
+  const providers = useAtomValue(
+    environmentId ? providersIgnoringCheckedAtAtom(environmentId) : noProvidersAtom,
+  );
+  const provider = providers.find((entry) => entry.instanceId === IDEAVO_PROVIDER_INSTANCE_ID);
+  const canInstall = provider?.setup?.canInstall === true;
+  const target =
+    environmentId && canInstall
+      ? { environmentId, input: { instanceId: IDEAVO_PROVIDER_INSTANCE_ID } }
+      : null;
+  const installState = useEnvironmentQuery(
+    target ? serverEnvironment.providerInstallState(target) : null,
+    useMessages(),
+  ).data;
+  const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, QUIET);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
+
+  const phase = installState?.phase;
+  const installing =
+    starting || phase === "downloading" || phase === "extracting" || phase === "verifying";
+  const error =
+    startError ||
+    (phase === "failed" ? (installState?.message ?? gt`OpenCode didn’t install. Try again.`) : "");
+
+  const install = async () => {
+    if (!target) return;
+    setStartError("");
+    setStarting(true);
+    const result = await startInstall(target);
+    setStarting(false);
+    if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
+    const cause = squashAtomCommandFailure(result);
+    setStartError(
+      (cause instanceof Error ? thrownErrorMessage(cause, m) : null) ??
+        gt`OpenCode didn’t install. Try again.`,
+    );
+  };
+
+  return {
+    // Unknown until the server reports the Ideavo provider, so nothing flashes an install step.
+    missing: provider !== undefined && !provider.installed,
+    canInstall,
+    installing,
+    error,
+    install,
+  };
+}
