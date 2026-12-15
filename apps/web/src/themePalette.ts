@@ -466,13 +466,13 @@ function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
 // Roles where index.css visibly differs from the shared palette mobile uses: the message
 // bubbles, and the true black dark canvas, chrome, toolbar and terminal.
 const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>> = {
-  light: { messageSurface: "#ebebed" },
+  light: { messageSurface: "#e5e7eb" },
   dark: {
-    canvas: "#000000",
-    chrome: "#000000",
-    toolbar: "#000000",
-    terminalBackground: "#000000",
-    messageSurface: "#1e1e1e",
+    canvas: "#1c1c1c",
+    chrome: "#1c1c1c",
+    toolbar: "#1c1c1c",
+    terminalBackground: "#1c1c1c",
+    messageSurface: "#2b2b2b",
   },
 };
 
