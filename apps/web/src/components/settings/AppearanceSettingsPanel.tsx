@@ -70,9 +70,10 @@ function environmentIdentificationOptions(
     ];
   }
   return [
-    ["artwork", msg("None")],
+    ["artwork", msg("Artwork")],
     ["nightly-artwork", msg("Nightly artwork")],
     ["dev-artwork", msg("Dev artwork")],
+    ["none", msg("None")],
   ];
 }
 
@@ -133,7 +134,7 @@ export function AppearanceSettingsPanel() {
       : gt`Only built-in themes show artwork.`
     : environmentStageVariant
       ? gt`Choose how Dev and Nightly environments are identified.`
-      : gt`Show Dev or Nightly artwork in the sidebar header.`;
+      : gt`Choose the artwork in the sidebar header.`;
   const glassOpacityRatio =
     (settings.glassOpacity - MIN_GLASS_OPACITY) / (MAX_GLASS_OPACITY - MIN_GLASS_OPACITY);
   const glassOpacitySliderStyle = {

@@ -1,0 +1,64 @@
+[data-core-header-art] img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+[data-core-header-layer="glow"] img {
+  opacity: 0.8;
+}
+
+/* Ignites once when the header mounts; breathes only while an agent is working. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-core-header-layer="base"] {
+    animation: core-header-fade-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+  }
+
+  [data-core-header-layer="glow"] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 640px;
+    height: 80px;
+    animation: core-header-ignite 1.8s both;
+  }
+
+  [data-core-header-art][data-working] [data-core-header-layer="glow"] img {
+    animation: core-header-breathe 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes core-header-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes core-header-ignite {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 475px 0 165px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  60% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1.2);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes core-header-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
