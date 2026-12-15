@@ -2,7 +2,7 @@ import { AuthProvidersManageScope, type EnvironmentId } from "@t3tools/contracts
 import { getIdeavoAccount, signOutOfIdeavo } from "@t3tools/client-runtime/ideavo";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 import { useState } from "react";
 import { useIdeavoOpenCode } from "../../hooks/useIdeavoOpenCode";
 import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
@@ -11,6 +11,7 @@ import { useEnvironmentScope, usePreparedConnection } from "../../state/session"
 import { IdeavoIcon } from "../Icons";
 import { Button } from "../ui/button";
 import { useCloudRead } from "./CloudVoiceConfiguration";
+import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SettingsRow } from "./settingsLayout";
 
 export function IdeavoAccountRow({ environmentId }: { readonly environmentId: EnvironmentId }) {
@@ -40,25 +41,37 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
 
   return (
     <SettingsRow
-      title={
-        ideavo.signedIn
-          ? email
-            ? gt`Signed in as ${{ email }}`
-            : gt`Signed in`
-          : gt`Ideavo models`
-      }
+      title={gt`Account`}
       description={
-        openCode.missing
-          ? openCode.installing
-            ? gt`Installing OpenCode, which runs Ideavo models.`
-            : openCode.canInstall
-              ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
-              : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
-          : ideavo.signedIn
-            ? gt`Ideavo models are ready to use in the model picker.`
-            : ideavo.waiting
-              ? gt`Finish signing in in your browser, then come back here.`
-              : gt`Sign in with your Ideavo account to use Ideavo models.`
+        ideavo.signedIn && !openCode.missing && email ? (
+          <span>
+            <T>
+              Signed in as{" "}
+              <RedactedSensitiveText
+                key={email}
+                value={email}
+                ariaLabel={gt`Toggle account email visibility`}
+                revealTooltip={gt`Click to reveal email`}
+                hideTooltip={gt`Click to hide email`}
+                className="max-w-full truncate"
+              />
+            </T>
+          </span>
+        ) : openCode.missing ? (
+          openCode.installing ? (
+            gt`Installing OpenCode, which runs Ideavo models.`
+          ) : openCode.canInstall ? (
+            gt`Ideavo models run on OpenCode. Install it, then sign in.`
+          ) : (
+            gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
+          )
+        ) : ideavo.signedIn ? (
+          gt`Ideavo models are ready to use in the model picker.`
+        ) : ideavo.waiting ? (
+          gt`Finish signing in in your browser, then come back here.`
+        ) : (
+          gt`Sign in with your Ideavo account to use Ideavo models.`
+        )
       }
       status={
         error ? (
