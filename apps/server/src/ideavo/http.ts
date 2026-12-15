@@ -7,12 +7,15 @@ import { annotateEnvironmentRequest, requireEnvironmentScope } from "../auth/htt
 import * as IdeavoAccount from "./IdeavoAccount.ts";
 import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
 
+// The CSP allows only this exact script, by its hash.
+const CLOSE_TAB_SCRIPT = "setTimeout(function(){window.close()},1500)";
+const CLOSE_TAB_HASH = "scsKFf1cqgGjrcpQewB0Bu61NgDnvJG3xbogAqGThZ0=";
+
 const SIGN_IN_PAGE_HEADERS = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
   "x-content-type-options": "nosniff",
-  "content-security-policy":
-    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+  "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${CLOSE_TAB_HASH}'; frame-ancestors 'none'`,
 };
 
 const escapeHtml = (text: string) =>
@@ -58,7 +61,8 @@ const CHECK =
 function signInPage(outcome: SignInOutcome, destination: string | undefined) {
   const connected = outcome === "connected";
   const { title } = OUTCOMES[outcome];
-  const link = destination ? escapeHtml(destination) : undefined;
+  const appLink = destination && !/^https?:/iu.test(destination) ? destination : undefined;
+  const link = appLink ? escapeHtml(appLink) : undefined;
   const detail = connected
     ? `${OUTCOMES.connected.detail} ${link ? "Taking you back to Core…" : "Return to Core. You can close this tab."}`
     : OUTCOMES[outcome].detail;
@@ -96,7 +100,7 @@ p{margin:8px auto 0;max-width:34ch;text-align:center;font-size:14px;line-height:
 .foot{margin:16px auto 0;font-size:12px;line-height:1.5;color:var(--subtle)}
 @keyframes pop{from{transform:scale(0);opacity:0}}
 @media(prefers-reduced-motion:reduce){.badge{animation:none}}
-</style></head><body><main class="wrap"><div class="card"><div class="head"><b>Core</b><span>Sign in with Ideavo</span></div><div class="link ${connected ? "joined" : "off"}" aria-hidden="true"><div class="tile ideavo">${IDEAVO_MARK}</div><svg class="wire" viewBox="0 0 88 12"><line class="${connected ? "solid" : "dash"}" x1="2" y1="6" x2="86" y2="6"/></svg><div class="tile device">${LAPTOP}${connected ? `<span class="badge">${CHECK}</span>` : ""}</div></div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(detail)}</p>${action}</div>${connected && link ? '<p class="foot">You can close this tab.</p>' : ""}</main></body></html>`;
+</style></head><body><main class="wrap"><div class="card"><div class="head"><b>Core</b><span>Sign in with Ideavo</span></div><div class="link ${connected ? "joined" : "off"}" aria-hidden="true"><div class="tile ideavo">${IDEAVO_MARK}</div><svg class="wire" viewBox="0 0 88 12"><line class="${connected ? "solid" : "dash"}" x1="2" y1="6" x2="86" y2="6"/></svg><div class="tile device">${LAPTOP}${connected ? `<span class="badge">${CHECK}</span>` : ""}</div></div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(detail)}</p>${action}</div>${connected && link ? '<p class="foot">You can close this tab.</p>' : ""}</main>${connected ? `<script>${CLOSE_TAB_SCRIPT}</script>` : ""}</body></html>`;
 }
 
 export const ideavoHttpApiLayer = HttpApiBuilder.group(
