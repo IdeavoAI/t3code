@@ -33,7 +33,7 @@ import { resolveDeviceId } from "./deviceId.ts";
 const SIGN_IN_LIFETIME = Duration.minutes(10);
 const EXCHANGE_TIMEOUT = Duration.seconds(30);
 const ADS_TIMEOUT = Duration.seconds(5);
-const REFRESH_TIMEOUT = Duration.seconds(15);
+const REQUEST_TIMEOUT = Duration.seconds(15);
 const REFRESH_MARGIN_MS = 60_000;
 const ADS_PLACEMENTS = [{ placement: "below_response", placement_id: "core_chat" }];
 const MAX_PENDING = 16;
@@ -238,12 +238,14 @@ const make = Effect.gen(function* () {
         ),
       );
     },
+    Effect.timeoutOrElse({ duration: REQUEST_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
     Effect.catch((error) => Effect.logWarning("Ideavo key revoke failed", error)),
   );
 
   const fetchConfig = send(HttpClientRequest.get(`${config.modelsUrl}/api.json`)).pipe(
     Effect.flatMap(decode(Catalog)),
     Effect.map((catalog) => toOpenCodeConfig(catalog, config.routerUrl)),
+    Effect.timeoutOrElse({ duration: REQUEST_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
   );
 
   const updateInstance = Effect.fn("IdeavoAccount.updateInstance")(function* (change: {
@@ -345,15 +347,18 @@ const make = Effect.gen(function* () {
         }),
       ),
     ).pipe(
+      Effect.flatMap((response) => {
+        if (response.status >= 400 && response.status < 500)
+          return Effect.fail(new IdeavoSignInError({ reason: "rejected" }));
+        if (response.status < 200 || response.status >= 300) return Effect.fail(unavailable());
+        return decode(IssuedKey)(response);
+      }),
       Effect.timeoutOrElse({
         duration: EXCHANGE_TIMEOUT,
         orElse: () => Effect.fail(unavailable()),
       }),
     );
-    if (issued.status >= 400 && issued.status < 500)
-      return yield* new IdeavoSignInError({ reason: "rejected" });
-    if (issued.status < 200 || issued.status >= 300) return yield* unavailable();
-    const { key, email, accessToken, refreshToken } = (yield* decode(IssuedKey)(issued)).data;
+    const { key, email, accessToken, refreshToken } = issued.data;
 
     yield* updateInstance({ config: yield* fetchConfig, key });
     yield* saveAccount({ email, refreshToken });
@@ -382,21 +387,25 @@ const make = Effect.gen(function* () {
     if (access && access.expiresAt - REFRESH_MARGIN_MS > now) return Option.some(access.token);
     const stored = yield* readAccount;
     if (Option.isNone(stored)) return Option.none<string>();
-    const response = yield* send(
+    const refreshed = yield* send(
       HttpClientRequest.post(`${config.serviceUrl}/api/auth/refresh`).pipe(
         HttpClientRequest.bodyJsonUnsafe({ refreshToken: stored.value.refreshToken }),
       ),
     ).pipe(
-      Effect.timeoutOrElse({ duration: REFRESH_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
+      Effect.flatMap((response) => {
+        if (response.status === 401) return Effect.succeedNone;
+        if (response.status < 200 || response.status >= 300) return Effect.fail(unavailable());
+        return Effect.asSome(decode(RefreshedSession)(response));
+      }),
+      Effect.timeoutOrElse({ duration: REQUEST_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
     );
-    if (response.status === 401) {
+    if (Option.isNone(refreshed)) {
       const key = yield* currentKey;
       if (key) yield* revoke(key);
       yield* forget;
       return Option.none<string>();
     }
-    if (response.status < 200 || response.status >= 300) return yield* unavailable();
-    const { accessToken, refreshToken } = (yield* decode(RefreshedSession)(response)).data;
+    const { accessToken, refreshToken } = refreshed.value.data;
     yield* saveAccount({ email: stored.value.email, refreshToken });
     access = { token: accessToken, expiresAt: tokenExpiry(accessToken) };
     return Option.some(accessToken);
@@ -420,6 +429,7 @@ const make = Effect.gen(function* () {
       );
       return response.status >= 200 && response.status < 300;
     },
+    Effect.timeoutOrElse({ duration: REQUEST_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
     Effect.catch((error) =>
       Effect.logWarning("Ideavo sign-out failed", error).pipe(Effect.as(false)),
     ),
@@ -428,7 +438,7 @@ const make = Effect.gen(function* () {
   const ads = Effect.fn("IdeavoAccount.ads")(function* (request: IdeavoAdsRequest) {
     const token = yield* accessToken;
     if (Option.isNone(token)) return { ads: [] };
-    const response = yield* send(
+    const received = yield* send(
       HttpClientRequest.post(`${config.serviceUrl}/api/core/contextual`).pipe(
         HttpClientRequest.setHeader("authorization", `Bearer ${token.value}`),
         HttpClientRequest.bodyJsonUnsafe({
@@ -439,11 +449,14 @@ const make = Effect.gen(function* () {
         }),
       ),
     ).pipe(
+      Effect.flatMap((response) => {
+        if (response.status === 401) access = null;
+        if (response.status < 200 || response.status >= 300) return Effect.fail(unavailable());
+        return decode(AdsResponse)(response);
+      }),
       Effect.timeoutOrElse({ duration: ADS_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
     );
-    if (response.status === 401) access = null;
-    if (response.status < 200 || response.status >= 300) return yield* unavailable();
-    return { ads: (yield* decode(AdsResponse)(response)).data };
+    return { ads: received.data };
   });
 
   const account = Effect.map(readAccount, (stored) => ({
