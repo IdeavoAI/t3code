@@ -400,7 +400,7 @@ const make = Effect.gen(function* () {
     yield* saveAccount({ email: stored.value.email, refreshToken });
     access = { token: accessToken, expiresAt: tokenExpiry(accessToken) };
     return Option.some(accessToken);
-  });
+  }).pipe(Effect.uninterruptible);
 
   // WorkOS refresh tokens are single-use: refresh one at a time and save the new one first.
   const accessToken = sessionToken.pipe(exchanges.withPermits(1));
