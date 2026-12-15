@@ -19,6 +19,7 @@ import * as Result from "effect/Result";
 import { Fragment, useState, type ReactElement, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
+  IDEAVO_DRIVER_KIND,
   isProviderDriverKind,
   resolveProviderInstanceEnabled,
   type ProviderInstanceConfig,
@@ -858,16 +859,21 @@ export function ProviderInstanceCard({
   const compatibility = enabled ? liveProvider?.compatibilityAdvisory : undefined;
   const statusKey = enabled ? getProviderStatusKey(effectiveProvider) : "disabled";
   const statusStyle = PROVIDER_STATUS_STYLES[statusKey];
-  const summary = enabled
+  const providerSummary = enabled
     ? getProviderSummary(effectiveProvider, m)
     : { headline: gt({ context: "provider status" })`Disabled`, detail: null };
+  const isIdeavo = instance.driver === IDEAVO_DRIVER_KIND;
+  const summary =
+    isIdeavo && liveProvider?.status === "ready"
+      ? { ...providerSummary, detail: null }
+      : providerSummary;
   const authEmail = liveProvider?.auth.email?.trim();
   const isAuthenticated = enabled && liveProvider?.auth.status === "authenticated";
   const authLabel =
     enabled && liveProvider?.auth.status === "authenticated"
       ? (providerAuthLabel(liveProvider.auth, m) ?? null)
       : null;
-  const versionLabel = getProviderVersionLabel(liveProvider?.version);
+  const versionLabel = isIdeavo ? null : getProviderVersionLabel(liveProvider?.version);
   const updateAdvisory = getProviderVersionAdvisoryPresentation(
     liveProvider?.versionAdvisory,
     liveProvider?.compatibilityAdvisory,
@@ -1413,6 +1419,15 @@ export function ProviderInstanceCard({
       }
     />
   );
+
+  if (isIdeavo) {
+    return (
+      <SettingsSection title={displayName} icon={titleIconNode} headerAction={editorHeaderAction}>
+        <SettingsRow title={gt`Status`} status={statusContent} />
+        {setup}
+      </SettingsSection>
+    );
+  }
 
   return (
     <>

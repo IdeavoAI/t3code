@@ -1487,7 +1487,7 @@ function ProviderInstanceRow({
       }
       onUpdate={(next) => actions.updateInstance(instanceId, instance, next)}
       onDelete={
-        mode === "editor" && !isDefault
+        mode === "editor" && !isDefault && driver !== IDEAVO_DRIVER_KIND
           ? () => actions.deleteInstance(instanceId, instance)
           : undefined
       }
