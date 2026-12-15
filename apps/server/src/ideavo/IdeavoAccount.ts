@@ -33,6 +33,8 @@ import { resolveDeviceId } from "./deviceId.ts";
 const SIGN_IN_LIFETIME = Duration.minutes(10);
 const EXCHANGE_TIMEOUT = Duration.seconds(30);
 const ADS_TIMEOUT = Duration.seconds(5);
+const REFRESH_TIMEOUT = Duration.seconds(15);
+const REFRESH_MARGIN_MS = 60_000;
 const ADS_PLACEMENTS = [{ placement: "below_response", placement_id: "core_chat" }];
 const MAX_PENDING = 16;
 const ACCOUNT_SECRET = "ideavo-account";
@@ -41,8 +43,32 @@ const OPENCODE_CONFIG_VARIABLE = "OPENCODE_CONFIG_CONTENT";
 const AdsResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
 
 const IssuedKey = Schema.Struct({
-  data: Schema.Struct({ key: Schema.String, email: Schema.String }),
+  data: Schema.Struct({
+    key: Schema.String,
+    email: Schema.String,
+    accessToken: Schema.String,
+    refreshToken: Schema.String,
+  }),
 });
+
+const RefreshedSession = Schema.Struct({
+  data: Schema.Struct({ accessToken: Schema.String, refreshToken: Schema.String }),
+});
+
+const StoredAccount = Schema.Struct({ email: Schema.String, refreshToken: Schema.String });
+const decodeStoredAccount = Schema.decodeUnknownOption(Schema.fromJsonString(StoredAccount));
+const encodeStoredAccount = Schema.encodeSync(Schema.fromJsonString(StoredAccount));
+const decodeTokenClaims = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ exp: Schema.Number })),
+);
+
+function tokenExpiry(token: string): number {
+  const payload = Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8");
+  return Option.getOrElse(
+    Option.map(decodeTokenClaims(payload), (claims) => claims.exp * 1000),
+    () => 0,
+  );
+}
 
 const CatalogModel = Schema.Struct({
   name: Schema.String,
@@ -181,10 +207,17 @@ const make = Effect.gen(function* () {
     (response: HttpClientResponse.HttpClientResponse) =>
       HttpClientResponse.schemaBodyJson(schema)(response).pipe(Effect.mapError(unavailable));
 
-  const readEmail = secrets.get(ACCOUNT_SECRET).pipe(
-    Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))),
-    Effect.orElseSucceed(() => Option.none<string>()),
+  let access: { readonly token: string; readonly expiresAt: number } | null = null;
+
+  const readAccount = secrets.get(ACCOUNT_SECRET).pipe(
+    Effect.map(Option.flatMap((bytes) => decodeStoredAccount(new TextDecoder().decode(bytes)))),
+    Effect.orElseSucceed(() => Option.none<typeof StoredAccount.Type>()),
   );
+
+  const saveAccount = (stored: typeof StoredAccount.Type) =>
+    secrets
+      .set(ACCOUNT_SECRET, new TextEncoder().encode(encodeStoredAccount(stored)))
+      .pipe(Effect.mapError(unavailable));
 
   const currentKey = settings.getSettings.pipe(
     Effect.map(
@@ -320,12 +353,11 @@ const make = Effect.gen(function* () {
     if (issued.status >= 400 && issued.status < 500)
       return yield* new IdeavoSignInError({ reason: "rejected" });
     if (issued.status < 200 || issued.status >= 300) return yield* unavailable();
-    const { key, email } = (yield* decode(IssuedKey)(issued)).data;
+    const { key, email, accessToken, refreshToken } = (yield* decode(IssuedKey)(issued)).data;
 
     yield* updateInstance({ config: yield* fetchConfig, key });
-    yield* secrets
-      .set(ACCOUNT_SECRET, new TextEncoder().encode(email))
-      .pipe(Effect.mapError(unavailable));
+    yield* saveAccount({ email, refreshToken });
+    access = { token: accessToken, expiresAt: tokenExpiry(accessToken) };
     return entry.returnUrl;
   }, exchanges.withPermits(1));
 
@@ -339,12 +371,66 @@ const make = Effect.gen(function* () {
   const isPending = (state: string) =>
     Effect.map(Clock.currentTimeMillis, (now) => (pending.get(state)?.expiresAt ?? 0) > now);
 
+  const forget = Effect.gen(function* () {
+    access = null;
+    yield* updateInstance({ key: null });
+    yield* secrets.remove(ACCOUNT_SECRET).pipe(Effect.mapError(unavailable));
+  });
+
+  const sessionToken = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    if (access && access.expiresAt - REFRESH_MARGIN_MS > now) return Option.some(access.token);
+    const stored = yield* readAccount;
+    if (Option.isNone(stored)) return Option.none<string>();
+    const response = yield* send(
+      HttpClientRequest.post(`${config.serviceUrl}/api/auth/refresh`).pipe(
+        HttpClientRequest.bodyJsonUnsafe({ refreshToken: stored.value.refreshToken }),
+      ),
+    ).pipe(
+      Effect.timeoutOrElse({ duration: REFRESH_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
+    );
+    if (response.status === 401) {
+      const key = yield* currentKey;
+      if (key) yield* revoke(key);
+      yield* forget;
+      return Option.none<string>();
+    }
+    if (response.status < 200 || response.status >= 300) return yield* unavailable();
+    const { accessToken, refreshToken } = (yield* decode(RefreshedSession)(response)).data;
+    yield* saveAccount({ email: stored.value.email, refreshToken });
+    access = { token: accessToken, expiresAt: tokenExpiry(accessToken) };
+    return Option.some(accessToken);
+  });
+
+  // WorkOS refresh tokens are single-use: refresh one at a time and save the new one first.
+  const accessToken = sessionToken.pipe(exchanges.withPermits(1));
+
+  yield* accessToken.pipe(
+    Effect.catch((error) => Effect.logWarning("Ideavo session refresh failed", error)),
+    Effect.forkScoped,
+  );
+
+  const signOutDevice = Effect.fn("IdeavoAccount.signOutDevice")(
+    function* (token: string) {
+      const id = yield* deviceId;
+      const response = yield* send(
+        HttpClientRequest.delete(
+          `${config.serviceUrl}/api/core/devices/${encodeURIComponent(id)}`,
+        ).pipe(HttpClientRequest.setHeader("authorization", `Bearer ${token}`)),
+      );
+      return response.status >= 200 && response.status < 300;
+    },
+    Effect.catch((error) =>
+      Effect.logWarning("Ideavo sign-out failed", error).pipe(Effect.as(false)),
+    ),
+  );
+
   const ads = Effect.fn("IdeavoAccount.ads")(function* (request: IdeavoAdsRequest) {
-    const key = yield* currentKey;
-    if (!key) return { ads: [] };
+    const token = yield* accessToken;
+    if (Option.isNone(token)) return { ads: [] };
     const response = yield* send(
       HttpClientRequest.post(`${config.serviceUrl}/api/core/contextual`).pipe(
-        HttpClientRequest.setHeader("authorization", `Bearer ${key}`),
+        HttpClientRequest.setHeader("authorization", `Bearer ${token.value}`),
         HttpClientRequest.bodyJsonUnsafe({
           messages: request.messages,
           gravity_context: request.gravityContext,
@@ -355,17 +441,21 @@ const make = Effect.gen(function* () {
     ).pipe(
       Effect.timeoutOrElse({ duration: ADS_TIMEOUT, orElse: () => Effect.fail(unavailable()) }),
     );
+    if (response.status === 401) access = null;
     if (response.status < 200 || response.status >= 300) return yield* unavailable();
     return { ads: (yield* decode(AdsResponse)(response)).data };
   });
 
-  const account = Effect.map(readEmail, (email) => ({ email: Option.getOrNull(email) }));
+  const account = Effect.map(readAccount, (stored) => ({
+    email: Option.getOrNull(Option.map(stored, (value) => value.email)),
+  }));
 
   const signOut = Effect.gen(function* () {
+    const token = yield* sessionToken.pipe(Effect.orElseSucceed(() => Option.none<string>()));
+    const signedOut = Option.isSome(token) && (yield* signOutDevice(token.value));
     const key = yield* currentKey;
-    if (key) yield* revoke(key);
-    yield* updateInstance({ key: null });
-    yield* secrets.remove(ACCOUNT_SECRET).pipe(Effect.mapError(unavailable));
+    if (!signedOut && key) yield* revoke(key);
+    yield* forget;
   }).pipe(exchanges.withPermits(1), Effect.withSpan("IdeavoAccount.signOut"));
 
   return IdeavoAccount.of({ account, start, finish, cancel, isPending, ads, signOut });
