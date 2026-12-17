@@ -1,0 +1,12 @@
+[data-core-mark] {
+  --core-mark-arc: #111111;
+  --core-mark-axis: #5a5a5a;
+  --core-mark-diagonal: #8c8c8c;
+}
+
+.dark [data-core-mark],
+[data-core-mark][data-inverted] {
+  --core-mark-arc: #ffffff;
+  --core-mark-axis: #d9d9d9;
+  --core-mark-diagonal: #a6a6a6;
+}

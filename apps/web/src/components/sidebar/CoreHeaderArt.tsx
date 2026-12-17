@@ -3,11 +3,8 @@ import { Atom } from "effect/reactivity";
 
 import { localEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { environmentThreadShells } from "~/state/threads";
+import coreBrand from "../core-brand.svg";
 import "./CoreHeaderArt.css";
-import baseDark from "./core-header-base-dark.png";
-import baseLight from "./core-header-base-light.png";
-import glowDark from "./core-header-glow-dark.png";
-import glowLight from "./core-header-glow-light.png";
 
 const WORKING_STATUSES: ReadonlySet<string> = new Set(["preparing", "starting", "running"]);
 
@@ -28,13 +25,10 @@ export function CoreHeaderArt() {
       data-working={working || undefined}
       className="sidebar-stage-backdrop pointer-events-none absolute inset-x-0 top-0 z-0 h-20 select-none overflow-hidden"
     >
-      <div data-core-header-layer="base">
-        <img src={baseLight} alt="" width={640} height={80} className="dark:hidden" />
-        <img src={baseDark} alt="" width={640} height={80} className="hidden dark:block" />
-      </div>
-      <div data-core-header-layer="glow">
-        <img src={glowLight} alt="" width={640} height={80} className="dark:hidden" />
-        <img src={glowDark} alt="" width={640} height={80} className="hidden dark:block" />
+      <div data-core-header-layer="plate">
+        <svg data-core-header-layer="lines" width={840} height={80}>
+          <use href={`${coreBrand}#core-lines`} />
+        </svg>
       </div>
     </div>
   );
