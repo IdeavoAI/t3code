@@ -3,6 +3,7 @@ import { T } from "gt-react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "./index.css";
+import "./ideavoTheme.css";
 import { OfficeFilePreview } from "./components/files/OfficeFilePreview";
 import { SharedTooltipProvider } from "./components/ui/shared-tooltip";
 import { I18nProvider } from "./i18n/I18nProvider";

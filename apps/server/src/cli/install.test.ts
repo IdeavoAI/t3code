@@ -132,7 +132,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       yield* provide(installCli());
       assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
 
-      // install.sh can have written the script through a symlinked T3CODE_HOME.
+      // install.sh can have written the script through a symlinked IDEAVO_CORE_HOME.
       yield* fs.makeDirectory(path.dirname(older));
       yield* fs.writeFileString(older, "", { mode: 0o755 });
       yield* fs.symlink(path.join(root, ".t3"), alias);
@@ -162,8 +162,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       const shim = path.join(root, "bin", "t3.cmd");
       const windows = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
         provide(effect.pipe(Effect.provideService(HostProcess.Platform, "win32")));
-      const desktopShim =
-        '@echo off\r\nrem Written by T3 Code\r\n"C:\\T3 Code\\T3 Code.exe" "x" %*\r\n';
+      const desktopShim = '@echo off\r\nrem Written by Core\r\n"C:\\Core\\Core.exe" "x" %*\r\n';
       yield* fs.writeFileString(shim, desktopShim);
       const foreignShim = yield* windows(installCli()).pipe(Effect.flip);
       assert.include(foreignShim.message, "Another t3 is already at");

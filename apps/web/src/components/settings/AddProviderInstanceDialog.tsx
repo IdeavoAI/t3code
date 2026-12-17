@@ -1,6 +1,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { useIdeavoOpenCode } from "../../hooks/useIdeavoOpenCode";
+import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
@@ -16,6 +18,7 @@ import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
 import {
   type AcpRegistrySearchAgent,
   AuthProvidersManageScope,
+  IDEAVO_DRIVER_KIND,
   ProviderInstanceId,
   ProviderDriverKind,
   type EnvironmentId,
@@ -91,20 +94,37 @@ function validateInstanceId(
   return null;
 }
 
+const OPTION_TILE_CLASS =
+  "relative flex cursor-pointer items-center gap-3 rounded-lg bg-card px-3 py-3 text-left text-muted-foreground outline-none ring-1 ring-black/5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:bg-primary/8 data-checked:text-foreground data-checked:ring-2 data-checked:ring-inset data-checked:ring-primary data-checked:hover:bg-primary/8 dark:bg-white/3 dark:ring-white/5 dark:hover:bg-white/5 dark:data-checked:bg-primary/15 dark:data-checked:ring-primary dark:data-checked:hover:bg-primary/15";
+
+function OptionTileCheck() {
+  return (
+    <RadioPrimitive.Indicator
+      className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+      aria-hidden
+    >
+      <CheckIcon className="size-3.5 shrink-0" />
+    </RadioPrimitive.Indicator>
+  );
+}
+
 function ProviderOptionGrid({
   options,
   value,
   disabled,
   onValueChange,
+  signedInDriver,
   ...labelProps
 }: {
   readonly options: ReadonlyArray<ProviderClientDefinition>;
-  readonly value: ProviderDriverKind;
+  readonly value: string;
   readonly disabled: boolean;
   readonly onValueChange: (value: string) => void;
+  readonly signedInDriver?: ProviderDriverKind | undefined;
   readonly "aria-label"?: string;
   readonly "aria-labelledby"?: string;
 }) {
+  const gt = useGT();
   return (
     <RadioGroup
       {...labelProps}
@@ -117,7 +137,7 @@ function ProviderOptionGrid({
         <RadioPrimitive.Root
           key={option.driverKind}
           value={option.driverKind}
-          className="relative flex cursor-pointer items-center gap-3 rounded-lg bg-card px-3 py-3 text-left text-muted-foreground outline-none ring-1 ring-black/5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:bg-primary/8 data-checked:text-foreground data-checked:ring-2 data-checked:ring-inset data-checked:ring-primary data-checked:hover:bg-primary/8 dark:bg-white/3 dark:ring-white/5 dark:hover:bg-white/5 dark:data-checked:bg-primary/15 dark:data-checked:ring-primary dark:data-checked:hover:bg-primary/15"
+          className={OPTION_TILE_CLASS}
         >
           <ProviderInstanceIcon
             driverKind={option.driverKind}
@@ -127,12 +147,12 @@ function ProviderOptionGrid({
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
             {option.label}
           </span>
-          <RadioPrimitive.Indicator
-            className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
-            aria-hidden
-          >
-            <CheckIcon className="size-3.5 shrink-0" />
-          </RadioPrimitive.Indicator>
+          {option.driverKind === signedInDriver ? (
+            <Badge variant="success" size="sm">
+              {gt`Signed in`}
+            </Badge>
+          ) : null}
+          <OptionTileCheck />
           {option.badgeLabel ? (
             <Badge variant="warning" size="sm">
               {option.badgeLabel}
@@ -171,6 +191,9 @@ export function AddProviderInstanceDialog({
   const secretSources = useSecretSources(environmentId);
   const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  const ideavo = useIdeavoSignIn(environmentId);
+  const openCode = useIdeavoOpenCode(environmentId);
+  const ideavoError = openCode.missing ? openCode.error : ideavo.error;
 
   const [wizardStep, setWizardStep] = useState(0);
   const [addingChatGptAccount, setAddingChatGptAccount] = useState(false);
@@ -183,10 +206,14 @@ export function AddProviderInstanceDialog({
     isManagedDriverAllowed(managedPolicy, option.driverKind),
   );
   const acpRegistryAllowed = isManagedDriverAllowed(managedPolicy, ACP_REGISTRY_DRIVER_KIND);
+  // Ideavo leads the list until it's signed in; after that there's nothing to add for it.
   const [driver, setDriver] = useState<ProviderDriverKind>(
     () =>
-      (featuredDriverOptions[0] ?? moreDriverOptions[0])?.driverKind ??
-      (acpRegistryAllowed ? ACP_REGISTRY_DRIVER_KIND : DEFAULT_DRIVER_KIND),
+      (
+        featuredDriverOptions.find(
+          (option) => !(ideavo.signedIn && option.driverKind === IDEAVO_DRIVER_KIND),
+        ) ?? moreDriverOptions[0]
+      )?.driverKind ?? (acpRegistryAllowed ? ACP_REGISTRY_DRIVER_KIND : DEFAULT_DRIVER_KIND),
   );
   const [identityByDriver, setIdentityByDriver] = useState<Record<string, ProviderIdentityDraft>>(
     {},
@@ -211,6 +238,7 @@ export function AddProviderInstanceDialog({
   ]);
 
   const driverOption = providerClients.get(driver) ?? DEFAULT_DRIVER_OPTION;
+  const ideavoSelected = driver === IDEAVO_DRIVER_KIND;
   const isAcpRegistry = driver === ACP_REGISTRY_DRIVER_KIND;
   const showRegistrySearch =
     !createdInstanceId &&
@@ -509,10 +537,35 @@ export function AddProviderInstanceDialog({
                   value={driver}
                   disabled={isPreparingRegistryAgent}
                   onValueChange={selectDriver}
+                  signedInDriver={ideavo.signedIn ? IDEAVO_DRIVER_KIND : undefined}
                   aria-labelledby="add-instance-driver-label"
                 />
-                <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                {ideavoSelected ? (
+                  <p
+                    className={cn(
+                      "text-sm",
+                      ideavoError ? "text-destructive" : "text-muted-foreground",
+                    )}
+                    role={ideavoError ? "alert" : undefined}
+                  >
+                    {ideavoError ||
+                      (openCode.missing
+                        ? openCode.installing
+                          ? gt`Installing OpenCode, which runs Ideavo models.`
+                          : openCode.canInstall
+                            ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
+                            : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
+                        : ideavo.signedIn
+                          ? gt`Ideavo models are ready to use in the model picker.`
+                          : ideavo.waiting
+                            ? gt`Finish signing in in your browser, then come back here.`
+                            : gt`Sign in with your Ideavo account to use these models.`)}
+                  </p>
+                ) : (
+                  <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                )}
                 {offerChatGptAccount &&
+                !ideavoSelected &&
                 driver === "codex" &&
                 !driverLocks?.configKeys.has("setupMode") ? (
                   <Button
@@ -781,7 +834,27 @@ export function AddProviderInstanceDialog({
               >
                 {wizardStep === 0 ? gt`Cancel` : gt`Back`}
               </Button>
-              {wizardStep === 0 && driver === "codex" ? (
+              {wizardStep === 0 && ideavoSelected ? (
+                openCode.missing ? (
+                  openCode.canInstall ? (
+                    <Button
+                      size="sm"
+                      disabled={openCode.installing}
+                      onClick={() => void openCode.install()}
+                    >
+                      {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
+                    </Button>
+                  ) : null
+                ) : ideavo.signedIn ? (
+                  <Button size="sm" onClick={() => onOpenChange(false)}>
+                    {gt`Done`}
+                  </Button>
+                ) : (
+                  <Button size="sm" disabled={ideavo.starting} onClick={() => void ideavo.signIn()}>
+                    {ideavo.waiting ? gt`Sign in again` : gt`Sign in with Ideavo`}
+                  </Button>
+                )
+              ) : wizardStep === 0 && driver === "codex" ? (
                 <>
                   <Button variant="outline" size="sm" onClick={() => navigateToStep(1)}>
                     <T>Configure manually</T>

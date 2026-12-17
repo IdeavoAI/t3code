@@ -1,0 +1,7 @@
+import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts";
+import { makeOpenCodeDriver } from "@t3tools/provider-opencode/server";
+
+export const IdeavoDriver = makeOpenCodeDriver({
+  driverKind: IDEAVO_DRIVER_KIND,
+  metadata: { displayName: "Ideavo", supportsMultipleInstances: false },
+});

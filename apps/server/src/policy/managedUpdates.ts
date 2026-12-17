@@ -5,6 +5,10 @@ import {
 } from "@t3tools/contracts";
 import type { CliReleaseChannel } from "@t3tools/shared/cliRelease";
 
+// This build has no release feed of its own; installs from the upstream one would replace it.
+export const SERVER_UPDATES_UNAVAILABLE =
+  "Updates aren't available for this server yet. Update Core instead.";
+
 /**
  * The update mirror the policy sends updates to, or `undefined` for the public releases. It wins
  * over the environment, which a user can set.

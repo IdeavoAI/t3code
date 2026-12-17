@@ -1,0 +1,43 @@
+[data-core-header-layer="plate"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 640px;
+  height: 80px;
+  mask: url("../core-brand.svg#core-shade") 0 0 / 640px 80px no-repeat;
+}
+
+[data-core-header-layer="lines"] {
+  display: block;
+  color: #141414;
+  stroke-width: 1.4px;
+}
+
+.dark [data-core-header-layer="lines"] {
+  color: #e6e6e6;
+  stroke-width: 1.15px;
+  opacity: 0.85;
+}
+
+/* Fades in once when the header mounts; the lines breathe only while an agent is working. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-core-header-layer="plate"] {
+    animation: core-header-fade-in 1.1s ease-out 0.1s both;
+  }
+
+  [data-core-header-art][data-working] [data-core-header-layer="lines"] {
+    animation: core-header-breathe 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes core-header-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes core-header-breathe {
+  50% {
+    opacity: 0.3;
+  }
+}

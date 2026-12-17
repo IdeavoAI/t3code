@@ -3,6 +3,7 @@ import { type ComponentProps, useLayoutEffect } from "react";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
 import type { TimelineEntriesInput, TimelineEntry } from "../../session-logic";
 import { useTimelineVisibleTurnItems } from "../../state/entities";
+import { IdeavoAdsProvider, IdeavoLiveAd } from "./IdeavoChatAd";
 import {
   peekRememberedThreadTimeline,
   rememberReadyThreadTimeline,
@@ -24,8 +25,10 @@ export function ThreadTimeline({
   activeThreadKey,
   syncing,
   detailLoading,
+  ideavoAds,
   ...timelineProps
 }: Omit<ComponentProps<typeof MessagesTimeline>, "timelineEntries"> & {
+  ideavoAds?: Omit<ComponentProps<typeof IdeavoAdsProvider>, "entries" | "children">;
   /** Null until the thread's detail may load; see resolveThreadDetailRef. */
   threadDetailRef: ScopedThreadRef | null;
   entriesInput: Omit<TimelineEntriesInput, "visibleTurnItems">;
@@ -59,7 +62,28 @@ export function ThreadTimeline({
     }
     rememberReadyThreadTimeline({ threadKey: activeThreadKey, entries });
   }, [activeThreadKey, detailLoading, entries]);
-  return (
-    <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+  const timeline = (
+    <MessagesTimeline
+      {...timelineProps}
+      {...(ideavoAds?.responding
+        ? {
+            footer: (
+              <>
+                {timelineProps.footer}
+                <IdeavoLiveAd />
+              </>
+            ),
+          }
+        : {})}
+      syncing={syncing}
+      timelineEntries={displayedEntries}
+    />
+  );
+  return ideavoAds ? (
+    <IdeavoAdsProvider {...ideavoAds} entries={displayedEntries}>
+      {timeline}
+    </IdeavoAdsProvider>
+  ) : (
+    timeline
   );
 }

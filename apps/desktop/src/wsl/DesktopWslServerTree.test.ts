@@ -32,7 +32,7 @@ const layerEnvironment = (input: {
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          T3CODE_HOME: input.baseDir,
+          IDEAVO_CORE_HOME: input.baseDir,
           T3CODE_MODE: "desktop",
         }),
       ),
