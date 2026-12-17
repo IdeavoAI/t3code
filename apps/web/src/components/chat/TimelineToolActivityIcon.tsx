@@ -23,7 +23,7 @@ import {
   ZapIcon,
 } from "lucide-react";
 import { useAssetUrlState } from "../../assets/assetUrls";
-import { IdeavoIcon } from "../Icons";
+import { CoreMark } from "../CoreWordmark";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";
 
@@ -246,7 +246,7 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
     case "device":
       return <SmartphoneIcon className={className} aria-hidden />;
     case "t3-code":
-      return <IdeavoIcon className={className} aria-hidden />;
+      return <CoreMark className={className} />;
     case "check":
       return <CheckIcon className={className} aria-hidden />;
     case "list-todo":
