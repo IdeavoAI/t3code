@@ -272,7 +272,7 @@ describe("DesktopLifecycle", () => {
         Effect.provideService(HostProcess.Arguments, [
           "/opt/Core/t3code",
           "--no-sandbox",
-          "T3CODE://pair?token=spent",
+          "IDEAVO-CORE://pair?token=spent",
           "ideavo-core://new?prompt=hello",
         ]),
       );

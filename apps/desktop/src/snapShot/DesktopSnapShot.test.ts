@@ -489,7 +489,7 @@ const layerTest = (
             platform,
             displayName: "Core (Dev)",
             stateDir: "/state",
-            linuxDesktopEntryName: "ai.ideavo.Core.desktop",
+            linuxDesktopEntryName: "com.t3tools.T3Code.desktop",
             appRoot: "/repo",
             linuxApplicationsDir: "/test-data/applications",
           } as DesktopEnvironment.DesktopEnvironment["Service"]),

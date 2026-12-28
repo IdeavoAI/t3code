@@ -107,11 +107,11 @@ afterEach(async () => {
 });
 
 it("selects the native adapter without needing a portal or GNOME extension", async () => {
-  expect(await getLinuxCaptureSupport("ai.ideavo.Core")).toEqual({
+  expect(await getLinuxCaptureSupport("com.t3tools.T3Code")).toEqual({
     linuxBackend: "niri",
     linuxFeedbackAvailable: false,
   });
-  const snapshot = await captureLinuxWindow("ai.ideavo.Core");
+  const snapshot = await captureLinuxWindow("com.t3tools.T3Code");
   expect(snapshot?.png).toEqual(png);
   expect(snapshot?.window).toMatchObject({
     processId: 123,

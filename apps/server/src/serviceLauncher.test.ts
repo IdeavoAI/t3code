@@ -62,7 +62,7 @@ const unitPlan = (root: string, version: string) => ({
   program: [`${root}/runtime/versions/${version}/t3`, "__service-launcher"],
   baseDir: root,
   logPath: `${root}/logs/boot-service.log`,
-  unitPath: `${root}/unit/ideavo-core.service`,
+  unitPath: `${root}/unit/t3code.service`,
 });
 
 const writeFakeRuntime = (
