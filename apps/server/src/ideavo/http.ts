@@ -42,8 +42,7 @@ const OUTCOMES: Record<SignInOutcome, { title: string; detail: string }> = {
   },
   unavailable: {
     title: "Core couldn’t finish signing in",
-    detail:
-      "Core couldn’t reach Ideavo to get its key. Check your connection, then sign in again from Core.",
+    detail: "Core couldn’t reach Ideavo. Check your connection, then sign in again from Core.",
   },
   missing: {
     title: "Ideavo didn’t send a sign-in",
