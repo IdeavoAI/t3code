@@ -1,15 +1,5 @@
-import {
-  IDEAVO_API_KEY_VARIABLE,
-  IDEAVO_DRIVER_KIND,
-  IDEAVO_PROVIDER_INSTANCE_ID,
-  IdeavoSignInError,
-  type IdeavoAccount as Account,
-  type IdeavoAds,
-  type IdeavoAdsRequest,
-  type IdeavoSignIn,
-  type ProviderInstanceConfig,
-  type ProviderInstanceEnvironmentVariable,
-} from "@t3tools/contracts";
+import { IDEAVO_API_KEY_VARIABLE, IDEAVO_DRIVER_KIND, IDEAVO_PROVIDER_INSTANCE_ID, IdeavoSignInError, type IdeavoAccount as Account, type IdeavoAds, type IdeavoAdsRequest, type IdeavoSignIn } from "@t3tools/contracts/ideavo";
+import { type ProviderInstanceConfig, type ProviderInstanceEnvironmentVariable } from "@t3tools/contracts/providerInstance";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";

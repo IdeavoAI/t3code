@@ -1,5 +1,6 @@
 import { getIdeavoAds } from "@t3tools/client-runtime/ideavo";
-import type { EnvironmentId, IdeavoAdMessage } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type IdeavoAdMessage } from "@t3tools/contracts/ideavo";
 import { gravityContext } from "@gravity-ai/api";
 import {
   type AdResponse,

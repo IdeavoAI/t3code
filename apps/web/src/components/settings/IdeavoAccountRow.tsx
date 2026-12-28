@@ -1,4 +1,5 @@
-import { AuthProvidersManageScope, type EnvironmentId } from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { getIdeavoAccount, signOutOfIdeavo } from "@t3tools/client-runtime/ideavo";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";

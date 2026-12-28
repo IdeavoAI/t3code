@@ -16,15 +16,12 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import {
-  type EnvironmentId,
-  IDEAVO_PROVIDER_INSTANCE_ID,
-  type ModelSelection,
-  type ProviderDriverKind,
-  type ProviderInstanceId,
-  type RuntimeMode,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { type ServerProvider } from "@t3tools/contracts/server";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";

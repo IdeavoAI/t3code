@@ -1,4 +1,4 @@
-import type { IdeavoAdsRequest } from "@t3tools/contracts";
+import { type IdeavoAdsRequest } from "@t3tools/contracts/ideavo";
 import * as Effect from "effect/Effect";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";

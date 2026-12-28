@@ -1,4 +1,4 @@
-import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts";
+import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts/ideavo";
 import { makeOpenCodeDriver } from "@t3tools/provider-opencode/server/driver";
 
 export const IdeavoDriver = makeOpenCodeDriver({

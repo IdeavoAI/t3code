@@ -1,4 +1,4 @@
-import type { IdeavoAdMessage } from "@t3tools/contracts";
+import { type IdeavoAdMessage } from "@t3tools/contracts/ideavo";
 import type { AdResponse } from "@gravity-ai/react";
 
 // Mirrors the Ideavo web chat's ad pool. Module-level so ads outlive virtualized rows remounting.

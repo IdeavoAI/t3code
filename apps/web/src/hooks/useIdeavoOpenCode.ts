@@ -4,12 +4,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
-  IDEAVO_PROVIDER_INSTANCE_ID,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
+import { type ServerProvider } from "@t3tools/contracts/server";
 import { Atom } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
