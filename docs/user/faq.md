@@ -65,7 +65,7 @@ No. T3 Code focuses on frontier coding agents.
 
 No. Code and prompts go directly from your machine to your chosen provider. With T3 Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); T3's relay coordinates the link without proxying your HTTP/WebSocket sessions.
 
-Core sends no usage data, error reports or connection diagnostics. See [Product usage data](./telemetry.md).
+Core sends no usage data to T3 Code. Ideavo chats send recent messages to Ideavo to pick ads. See [Product usage data](./telemetry.md).
 
 ## Worktrees are eating my disk. How do I clean them up?
 

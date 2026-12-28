@@ -102,17 +102,18 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("VendorCliInsta
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
 
-  it.live("reruns the script over a CLI older than the minimum version", () =>
+  it.live("reruns the script over an older CLI and finds its own ahead of PATH", () =>
     Effect.gen(function* () {
       const cli = (version: string) => `#!/bin/sh\nprintf '%s\\n' '${version}'\n`;
       const { fs, home, service, env, finished } = yield* makeHarness(
-        `cat > "$HOME/.opencode/bin/opencode" <<'EOF'\n${cli("2.1.0")}EOF\n`,
+        `mkdir -p "$HOME/.opencode/bin"\ncat > "$HOME/.opencode/bin/opencode" <<'EOF'\n${cli("2.1.0")}EOF\nchmod +x "$HOME/.opencode/bin/opencode"\n`,
       );
-      yield* fs.makeDirectory(`${home}/.opencode/bin`, { recursive: true });
-      yield* fs.writeFileString(`${home}/.opencode/bin/opencode`, cli("1.14.19"), { mode: 0o755 });
+      // An older OpenCode on the user's PATH (Homebrew, npm), which the vendor folder follows.
+      yield* fs.writeFileString(`${home}/tools/opencode`, cli("1.14.19"), { mode: 0o755 });
       const started = yield* service.start({ driver: "opencode", env, minimumVersion: "2.0.0" });
       assert.deepInclude(yield* finished("opencode", started.operationId), {
         phase: "succeeded",
+        executablePath: `${home}/.opencode/bin/opencode`,
         installedVersion: "2.1.0",
       });
     }).pipe(Effect.scoped, Effect.provide(testLayer)),

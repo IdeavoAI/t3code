@@ -19,11 +19,12 @@ const VENDOR_CLI_INSTALL_COMMANDS = {
     posix: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
     windows: "irm https://antigravity.google/cli/install.ps1 | iex",
   },
-  // Ideavo runs on OpenCode. Its script has no Windows build, so Windows uses its npm package.
+  // Ideavo runs on OpenCode 2. Its script has no Windows build, so Windows uses the 2.x npm
+  // package. `--force` lets it take over the `opencode` command from a 1.x `opencode-ai`.
   opencode: {
     binary: "opencode",
     posix: "curl -fsSL https://opencode.ai/install | bash",
-    windows: "npm install -g opencode-ai",
+    windows: "npm install -g --force @opencode/cli",
   },
 } as const;
 
@@ -50,7 +51,7 @@ export function vendorCliBinary(driver: VendorCliInstallDriver): string {
  * PATH of a process that is already running, so the server appends these to the PATH it gives
  * providers.
  */
-function vendorCliInstallDirectory(
+export function vendorCliInstallDirectory(
   driver: VendorCliInstallDriver,
   input: {
     readonly platform: NodeJS.Platform;

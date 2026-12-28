@@ -1,6 +1,7 @@
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
+import { withVendorCliInstallPath } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import {
@@ -63,7 +64,7 @@ export interface VendorCliInstallInput {
   readonly env: NodeJS.ProcessEnv;
   /** Finds a usable CLI, or fails. It runs before the script too, so a usable CLI is never reinstalled. */
   readonly verify?: Effect.Effect<VendorCliExecutable, VendorCliInstallationError>;
-  /** An older CLI counts as missing, so the script runs to replace it. */
+  /** An older CLI counts as missing, so the script runs to replace it; its folder is searched first. */
   readonly minimumVersion?: string;
   readonly fallback?: VendorCliFallback;
 }
@@ -286,7 +287,16 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
     const state = states[driver];
     const name = DISPLAY_NAMES[driver];
     const { minimumVersion } = input;
-    const probed = input.verify ?? probeBinary(driver, input.env);
+    // The script's own folder goes first, so an older CLI earlier on PATH (Homebrew, npm) does not
+    // hide the version it installs. The driver that needs the minimum launches from the same order.
+    const env =
+      minimumVersion === undefined
+        ? input.env
+        : yield* withVendorCliInstallPath(input.env, input.env, { first: driver }).pipe(
+            Effect.provideService(HostProcess.Platform, platform),
+            Effect.provideService(HostProcess.HomeDirectory, home),
+          );
+    const probed = input.verify ?? probeBinary(driver, env);
     const verify =
       minimumVersion === undefined
         ? probed
@@ -407,7 +417,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
           const existing = yield* verify.pipe(Effect.option);
           if (Option.isSome(existing)) return yield* succeed(existing.value);
           yield* update({ phase: "downloading", message: `Running the ${name} installer.` });
-          const script = yield* runScript(driver, input.env).pipe(Effect.result);
+          const script = yield* runScript(driver, env).pipe(Effect.result);
           const scriptFailure =
             script._tag === "Failure"
               ? script.failure

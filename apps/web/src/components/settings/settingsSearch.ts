@@ -1211,7 +1211,13 @@ const SETTINGS_ROWS = [
     id: "privacy-policy",
     title: msg("Privacy policy"),
     to: "/settings/about",
-    searchTerms: [msg("Legal"), msg("telemetry analytics usage data tracking legal opt out")],
+    searchTerms: [msg("Legal"), msg("Ideavo data ads advertising telemetry tracking legal")],
+  },
+  {
+    id: "terms-of-service",
+    title: msg("Terms of Service"),
+    to: "/settings/about",
+    searchTerms: [msg("Legal"), msg("Ideavo terms conditions agreement legal")],
   },
   {
     id: "telemetry-export",

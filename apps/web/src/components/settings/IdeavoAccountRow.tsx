@@ -10,6 +10,7 @@ import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { IdeavoIcon } from "../Icons";
+import { IdeavoTermsNotice } from "../IdeavoTermsNotice";
 import { Button } from "../ui/button";
 import { useCloudRead } from "./CloudVoiceConfiguration";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
@@ -71,7 +72,9 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
         ) : ideavo.waiting ? (
           gt`Finish signing in in your browser, then come back here.`
         ) : (
-          gt`Sign in with your Ideavo account to use Ideavo models.`
+          <>
+            {gt`Sign in with your Ideavo account to use Ideavo models.`} <IdeavoTermsNotice />
+          </>
         )
       }
       status={

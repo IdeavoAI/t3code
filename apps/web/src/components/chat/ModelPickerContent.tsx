@@ -69,6 +69,7 @@ import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import { TooltipProvider } from "../ui/tooltip";
 import { Button, InlineButton } from "../ui/button";
 import { IdeavoIcon } from "../Icons";
+import { IdeavoTermsNotice } from "../IdeavoTermsNotice";
 import { Badge } from "../ui/badge";
 import {
   isProviderInstancePickerReady,
@@ -248,6 +249,11 @@ function IdeavoSignInCard({
         >
           {error || description}
         </p>
+        {!error && !openCode.missing ? (
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">
+            <IdeavoTermsNotice />
+          </p>
+        ) : null}
       </div>
       {openCode.missing ? (
         openCode.canInstall ? (

@@ -273,6 +273,11 @@ export type OpenCodeDriverEnv =
 export interface OpenCodeDriverIdentity {
   readonly driverKind: ProviderDriverKind;
   readonly metadata: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>["metadata"];
+  /**
+   * Run the OpenCode in the install script's folder ahead of PATH, as setup verified it, so an
+   * older copy elsewhere on PATH does not replace the version this identity needs.
+   */
+  readonly preferVendorCliInstall?: boolean;
 }
 
 export function makeOpenCodeDriver(
@@ -284,11 +289,14 @@ export function makeOpenCodeDriver(
     metadata: identity.metadata,
     configSchema: OpenCodeSettings,
     defaultConfig: (): OpenCodeSettings => decodeOpenCodeSettings({}),
-    create: createOpenCodeInstance(instanceDriverKind),
+    create: createOpenCodeInstance(instanceDriverKind, identity.preferVendorCliInstall === true),
   };
 }
 
-const createOpenCodeInstance = (instanceDriverKind: ProviderDriverKind) =>
+const createOpenCodeInstance = (
+  instanceDriverKind: ProviderDriverKind,
+  preferVendorCliInstall: boolean,
+) =>
   Effect.fn("OpencodeDriver.create")(function* ({
     instanceId,
     displayName,
@@ -308,8 +316,11 @@ const createOpenCodeInstance = (instanceDriverKind: ProviderDriverKind) =>
     const digest = yield* Digest.Digest;
     const host = yield* ProviderHost.ProviderHost;
     // The installer puts `opencode` in `~/.opencode/bin`, which need not be on PATH.
+    const instanceEnv = yield* mergeProviderInstanceEnvironment(environment);
     const processEnv = yield* withVendorCliInstallPath(
-      yield* mergeProviderInstanceEnvironment(environment),
+      instanceEnv,
+      instanceEnv,
+      preferVendorCliInstall ? { first: "opencode" } : {},
     );
     const continuationIdentity = defaultProviderContinuationIdentity({
       driverKind: instanceDriverKind,

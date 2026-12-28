@@ -1,10 +1,10 @@
 # Product usage data and diagnostics
 
-Core sends no product usage data, error reports or connection diagnostics, and Settings has no telemetry level to change. `T3CODE_TELEMETRY_ENABLED`, `DO_NOT_TRACK` and a managed `telemetry` policy have nothing left to turn off.
+Core is Ideavo's product, so [Ideavo's Privacy Policy](https://ideavo.ai/privacy-policy) and [Terms of Service](https://ideavo.ai/terms-of-service) apply.
 
-Agent feedback reports are off too: agents cannot file them and Settings has no feedback row.
+Core sends no product usage data, error reports or connection diagnostics to T3 Code, and Settings has no telemetry level to change. Agent feedback reports are off too.
 
-Ideavo models run through Ideavo's router, which records the usage it bills to your workspace.
+When you chat with Ideavo models, Core sends the recent prompts and replies of that chat to Ideavo to pick the ads shown under replies, with your Ideavo user ID, a hashed (SHA-256) form of your email, a session ID and basic device details (browser, operating system, language, time zone and screen size). Ideavo shares them with its advertising partners as described in its privacy policy. Turns that ran on other providers, such as Codex or Claude, are never sent. Ideavo's router also records the usage it bills to your workspace.
 
 ## Export diagnostics to your own OpenTelemetry receiver
 
