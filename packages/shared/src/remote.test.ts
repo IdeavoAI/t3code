@@ -74,10 +74,10 @@ describe("remote", () => {
     expect(readPairingAppLink(appLink.replace("ideavo-core:", "ideavo-core-dev:"))).toBe(
       pairingUrl,
     );
-    expect(readPairingAppLink("t3code://pair")).toBeNull();
+    expect(readPairingAppLink("ideavo-core://pair")).toBeNull();
     expect(readPairingAppLink(appLink.replace("//pair?", "//pair/other?"))).toBeNull();
     expect(
-      readPairingAppLink(`t3code://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
+      readPairingAppLink(`ideavo-core://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
     ).toBeNull();
     expect(
       readPairingAppLink(`https://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`),

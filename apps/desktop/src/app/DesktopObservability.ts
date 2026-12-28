@@ -660,7 +660,7 @@ const layerTelemetry = Layer.unwrap(
       attributes: {
         "service.namespace": "t3code",
         "service.runtime": "desktop",
-        "ideavo.desktop.mode": environment.isDevelopment ? "development" : "packaged",
+        "t3code.desktop.mode": environment.isDevelopment ? "development" : "packaged",
         "service.instance.id": processServiceInstanceId(endpoints.resourceAttributes),
         ...releaseResourceAttributes(
           environment.isDevelopment ? "dev" : releaseChannelOf(serviceVersion),

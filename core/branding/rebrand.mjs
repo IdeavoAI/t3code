@@ -2,34 +2,38 @@
 // Applies Core's branding to an upstream T3 Code tree. Run after each upstream sync:
 //   node core/branding/rebrand.mjs           rewrite the working tree
 //   node core/branding/rebrand.mjs --check   list files that would change, exit 1 if any
-// Rewriting copy changes its translation keys; the script regenerates them and carries each
-// language's translations over to the new keys, then formats what it touched.
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+// It regenerates translations and carries each language's over to the renamed keys.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeURL from "node:url";
 
 const I18N_APPS = ["apps/desktop", "apps/web", "apps/mobile"];
-const translationsDir = (app) => join(root, app, "src", "i18n", "translations");
-const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-import { fileURLToPath } from "node:url";
+const translationsDir = (app) => NodePath.join(root, app, "src", "i18n", "translations");
+const readJson = (path) => JSON.parse(NodeFS.readFileSync(path, "utf8"));
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const overlay = join(root, "core", "branding", "overlay");
+const root = NodePath.join(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)), "..", "..");
+const overlay = NodePath.join(root, "core", "branding", "overlay");
 // Upstream files the overlay replaces under another name.
 const REMOVED = ["apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml"];
 
-const SCOPE_PATHS = ["apps/server", "apps/web", "apps/desktop", "packages", "scripts", "apps/mobile/src/i18n"];
-const INCLUDE = [/^apps\/(server|web|desktop)\//, /^packages\//, /^scripts\//, /^apps\/mobile\/src\/i18n\//];
+const SCOPE_PATHS = ["apps/server", "apps/web", "apps/desktop", "packages", "scripts"];
+const INCLUDE = [/^apps\/(server|web|desktop)\//, /^packages\//, /^scripts\//];
 
 // Upstream's own name stays where it describes upstream, old installs or recorded fixtures.
 const EXCLUDE = [
   /\.mdx?$/,
+  // Regenerated from the rewritten source instead, so every language stays in step.
+  /\/i18n\/translations\//,
+  // Core ships no mobile app, AUR package or hosted app-link domain.
+  /^scripts\/mobile[-/]/,
+  /^scripts\/aur-release\.test\.ts$/,
+  /^apps\/web\/public\/\.well-known\//,
   /\/testkit\/fixtures\//,
   /\.ndjson$/,
   /^apps\/server\/integration\//,
   /^apps\/server\/scripts\/acp-mock-agent\.ts$/,
   /^apps\/server\/src\/speech\/SpeechService\.test\.ts$/,
-  /^apps\/desktop\/gnome-extension\//,
   /^apps\/desktop\/src\/app\/DesktopLegacyLocalStorage\.ts$/,
   /^apps\/desktop\/src\/app\/DesktopUserData(\.test)?\.ts$/,
   /^apps\/web\/src\/components\/cloud\/HostRequests\.tsx$/,
@@ -55,7 +59,7 @@ const RULES = [
   ["t3code_home", "ideavo_core_home"],
   ["t3code.service", "ideavo-core.service"],
   ["t3code-task.xml", "ideavo-core-task.xml"],
-  ["t3code.desktop", "ideavo.desktop"],
+  ['t3code.desktop"', 'ideavo-core.desktop"'],
   ["x-scheme-handler/t3code", "x-scheme-handler/ideavo-core"],
   ["t3code-v2", "ideavo-core"],
   ["t3code-dev", "ideavo-core-dev"],
@@ -74,10 +78,26 @@ const APP_DIR = [
   [/"t3code:"/g, '"ideavo-core:"'],
   [/`t3code-\$\{/g, "`ideavo-core-${"],
 ];
+// Core's desktop installs its command as `ideavo`; in WSL the server's own `t3` is installed.
+const CLI_COMMAND = (line) =>
+  /WSL/u.test(line) ? line : line.replace(/(?<![./~\w-])t3(?![\w.\-/@])/gu, "ideavo");
 const SCOPED_RULES = [
+  [
+    /^apps\/(desktop\/src\/app\/DesktopCliCommand|web\/src\/components\/settings\/CliCommandSettingsRow)\.tsx?$/,
+    CLI_COMMAND,
+  ],
   [
     /^(apps\/desktop\/src\/app\/DesktopStatePaths|apps\/server\/src\/(cli\/browser|os-jank)|scripts\/dev-runner)\.ts$/,
     HOME_DIR,
+  ],
+  // Its tests keep the worktree's own .t3 and move only the home one.
+  [
+    /^scripts\/dev-runner\.test\.ts$/,
+    [
+      [/~\/\.t3\b/g, "~/.ideavo-core"],
+      [/"\/home\/dev\/\.t3\/"/g, '"/home/dev/.ideavo-core/"'],
+      [/join\(home, "\.t3"/g, 'join(home, ".ideavo-core"'],
+    ],
   ],
   [
     /^(apps\/desktop\/src\/(electron\/ElectronProtocol|snapShot\/\w+)\.ts|apps\/desktop\/scripts\/electron-launcher\.mjs|apps\/server\/src\/(cloud\/bootService|serviceLauncher)\.ts|packages\/shared\/src\/(promptLinks|codexAuthHandoff)\.ts|scripts\/build-desktop-artifact\.ts)$/,
@@ -94,7 +114,8 @@ function rebrandLine(path, line, comments) {
   for (const [from, to] of RULES) next = next.split(from).join(to);
   for (const [pattern, rules] of SCOPED_RULES) {
     if (!pattern.test(path)) continue;
-    for (const [from, to] of rules) next = next.replace(from, to);
+    if (typeof rules === "function") next = rules(next);
+    else for (const [from, to] of rules) next = next.replace(from, to);
   }
   return next;
 }
@@ -114,7 +135,7 @@ export function rebrandFile(path, text, { comments = false } = {}) {
 
 function main() {
   const check = process.argv.includes("--check");
-  const files = execFileSync("git", ["ls-files", "-z", "--", ...SCOPE_PATHS], {
+  const files = NodeChildProcess.execFileSync("git", ["ls-files", "-z", "--", ...SCOPE_PATHS], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 1 << 28,
@@ -123,24 +144,28 @@ function main() {
     .filter((path) => path && inScope(path));
   const changed = [];
   for (const path of files) {
-    const full = join(root, path);
-    if (!existsSync(full)) continue;
-    const buffer = readFileSync(full);
+    const full = NodePath.join(root, path);
+    if (!NodeFS.existsSync(full)) continue;
+    const buffer = NodeFS.readFileSync(full);
     if (buffer.includes(0)) continue;
     const text = buffer.toString("utf8");
     const next = rebrand(path, text);
     if (next === text) continue;
     changed.push(path);
-    if (!check) writeFileSync(full, next);
+    if (!check) NodeFS.writeFileSync(full, next);
   }
   if (!check) {
-    if (existsSync(overlay)) cpSync(overlay, root, { recursive: true });
-    for (const path of REMOVED) rmSync(join(root, path), { force: true });
+    if (NodeFS.existsSync(overlay)) NodeFS.cpSync(overlay, root, { recursive: true });
+    for (const path of REMOVED) NodeFS.rmSync(NodePath.join(root, path), { force: true });
     regenerateTranslations();
-    execFileSync("vp", ["fmt", "--no-error-on-unmatched-pattern", ...changed, ...translationFiles()], {
-      cwd: root,
-      stdio: "inherit",
-    });
+    NodeChildProcess.execFileSync(
+      "vp",
+      ["fmt", "--no-error-on-unmatched-pattern", ...changed, ...translationFiles()],
+      {
+        cwd: root,
+        stdio: "inherit",
+      },
+    );
   }
   console.log(`${check ? "Would change" : "Changed"} ${changed.length} files`);
   if (check && changed.length > 0) {
@@ -151,10 +176,14 @@ function main() {
 
 function translationFiles() {
   return I18N_APPS.flatMap((app) =>
-    execFileSync("git", ["ls-files", "--", join(app, "src", "i18n", "translations")], {
-      cwd: root,
-      encoding: "utf8",
-    })
+    NodeChildProcess.execFileSync(
+      "git",
+      ["ls-files", "--", NodePath.join(app, "src", "i18n", "translations")],
+      {
+        cwd: root,
+        encoding: "utf8",
+      },
+    )
       .split("\n")
       .filter(Boolean),
   );
@@ -162,28 +191,37 @@ function translationFiles() {
 
 // `gt generate` keys copy by its text, so renamed copy gets new keys and loses its translations.
 function regenerateTranslations() {
+  const brand = (value) => JSON.parse(rebrand("", JSON.stringify(value)));
   for (const app of I18N_APPS) {
     const dir = translationsDir(app);
-    if (!existsSync(join(dir, "en.json"))) continue;
+    if (!NodeFS.existsSync(NodePath.join(dir, "en.json"))) continue;
     const languages = translationFiles()
       .filter((path) => path.startsWith(`${app}/`))
       .map((path) => path.slice(path.lastIndexOf("/") + 1))
       .filter((file) => file !== "en.json");
-    const before = readJson(join(dir, "en.json"));
-    const keyByText = new Map(Object.entries(before).map(([key, value]) => [JSON.stringify(value), key]));
-    const previous = Object.fromEntries(languages.map((file) => [file, readJson(join(dir, file))]));
-    execFileSync("npx", ["gt", "generate"], { cwd: join(root, app), stdio: "ignore" });
-    const after = readJson(join(dir, "en.json"));
+    const before = readJson(NodePath.join(dir, "en.json"));
+    // A renamed string's new English text is its old text rebranded; match keys on that.
+    const keyByText = new Map(
+      Object.entries(before).map(([key, value]) => [JSON.stringify(brand(value)), key]),
+    );
+    const previous = Object.fromEntries(
+      languages.map((file) => [file, readJson(NodePath.join(dir, file))]),
+    );
+    NodeChildProcess.execFileSync("npx", ["gt", "generate"], {
+      cwd: NodePath.join(root, app),
+      stdio: "ignore",
+    });
+    const after = readJson(NodePath.join(dir, "en.json"));
     for (const file of languages) {
-      const translations = readJson(join(dir, file));
+      const translations = readJson(NodePath.join(dir, file));
       for (const [key, value] of Object.entries(after)) {
         if (key in before) continue;
         const oldKey = keyByText.get(JSON.stringify(value));
-        if (oldKey && oldKey in previous[file]) translations[key] = previous[file][oldKey];
+        if (oldKey && oldKey in previous[file]) translations[key] = brand(previous[file][oldKey]);
       }
-      writeFileSync(join(dir, file), `${JSON.stringify(translations, null, 2)}\n`);
+      NodeFS.writeFileSync(NodePath.join(dir, file), `${JSON.stringify(translations, null, 2)}\n`);
     }
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === NodeURL.fileURLToPath(import.meta.url)) main();

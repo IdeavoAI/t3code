@@ -15,10 +15,10 @@
       your projects.
     </p>
   </description>
-  <launchable type="desktop-id">ideavo.desktop</launchable>
-  <icon type="stock">ideavo</icon>
+  <launchable type="desktop-id">ideavo-core.desktop</launchable>
+  <icon type="stock">ideavo-core</icon>
   <provides>
-    <binary>ideavo</binary>
+    <binary>ideavo-core</binary>
   </provides>
   <categories>
     <category>Development</category>

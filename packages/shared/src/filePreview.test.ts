@@ -228,7 +228,7 @@ describe("attachment preview classification", () => {
     ["schema.dbml", "application/octet-stream", "text"],
     ["schema.dtd", "application/xml-dtd", "text"],
     ["chars.ent", "application/xml-external-parsed-entity", "text"],
-    ["ideavo.desktop", "application/x-desktop", "text"],
+    ["ideavo-core.desktop", "application/x-desktop", "text"],
     ["player.gd", "", "text"],
     ["water.gdshader", "", "text"],
     ["blur.frag", "", "text"],
