@@ -42,7 +42,8 @@ const REFRESH_MARGIN_MS = 60_000;
 const ADS_PLACEMENTS = [{ placement: "below_response", placement_id: "core-chat" }];
 const MAX_PENDING = 16;
 const ACCOUNT_SECRET = "ideavo-account";
-const ROUTER_SECRET = "ideavo-router-proxy";
+// Earlier builds saved the relay secret; it is now made fresh each launch.
+const LEGACY_ROUTER_SECRET = "ideavo-router-proxy";
 export const ROUTER_PROXY_PATH = "/api/ideavo/router";
 const OPENCODE_CONFIG_VARIABLE = "OPENCODE_CONFIG_CONTENT";
 
@@ -205,9 +206,9 @@ const make = Effect.gen(function* () {
   >();
   const token = (size: number) => random.randomBytes(size).pipe(Effect.map(Base64Url.encode));
   const unavailable = () => new IdeavoSignInError({ reason: "unavailable" });
-  const routerSecret = Base64Url.encode(
-    yield* secrets.getOrCreateRandom(ROUTER_SECRET, 32).pipe(Effect.orDie),
-  );
+  // A copied secret stops working once Core restarts.
+  const routerSecret = yield* token(32);
+  yield* secrets.remove(LEGACY_ROUTER_SECRET).pipe(Effect.ignore);
 
   const send = (request: HttpClientRequest.HttpClientRequest) =>
     http
@@ -275,15 +276,24 @@ const make = Effect.gen(function* () {
     const next = yield* fetchConfig;
     const current = (yield* settings.getSettings).providerInstances[IDEAVO_PROVIDER_INSTANCE_ID];
     const variable = (name: string) => current?.environment?.find((entry) => entry.name === name);
-    const key = variable(IDEAVO_API_KEY_VARIABLE);
-    const staleKey = key !== undefined && key.value !== routerSecret;
     if (
       variable(OPENCODE_CONFIG_VARIABLE)?.value !== next ||
-      current?.driver !== IDEAVO_DRIVER_KIND ||
-      staleKey
+      current?.driver !== IDEAVO_DRIVER_KIND
     )
-      yield* updateInstance({ config: next, ...(staleKey && { key: routerSecret }) });
+      yield* updateInstance({ config: next });
   }).pipe(Effect.mapError(unavailable), Effect.withSpan("IdeavoAccount.refreshModels"));
+
+  // A signed-in install still holds the last launch's secret; swap it before OpenCode needs it.
+  const signedInKey = (yield* settings.getSettings.pipe(
+    Effect.orElseSucceed(() => null),
+  ))?.providerInstances[IDEAVO_PROVIDER_INSTANCE_ID]?.environment?.find(
+    (entry) => entry.name === IDEAVO_API_KEY_VARIABLE,
+  );
+  if (signedInKey !== undefined && signedInKey.value !== routerSecret) {
+    yield* updateInstance({ key: routerSecret }).pipe(
+      Effect.catch((error) => Effect.logWarning("Ideavo relay secret update failed", error)),
+    );
+  }
 
   yield* refreshModels.pipe(
     Effect.catch((error) => Effect.logWarning("Ideavo models refresh failed", error)),

@@ -21,6 +21,19 @@ const DROPPED_RESPONSE_HEADERS = new Set([
   "set-cookie",
 ]);
 
+// Core's server can be reachable over a LAN, a tailnet or a tunnel; the relay serves only this
+// machine. A local tunnel or proxy also connects from loopback, so forwarded requests are refused.
+const isLocalRequest = (request: HttpServerRequest.HttpServerRequest) => {
+  const socket = (request.source as { readonly socket?: { readonly remoteAddress?: string } })
+    .socket;
+  const peer = socket?.remoteAddress?.replace(/^::ffff:/u, "") ?? "";
+  const loopback = peer === "::1" || /^127\./u.test(peer);
+  const forwarded = ["x-forwarded-for", "forwarded", "cf-ray"].some(
+    (name) => request.headers[name] !== undefined,
+  );
+  return loopback && !forwarded;
+};
+
 const matchesSecret = (header: string | undefined, secret: string) => {
   const given = header?.replace(/^Bearer /, "") ?? "";
   if (given.length !== secret.length) return false;
@@ -34,6 +47,9 @@ const matchesSecret = (header: string | undefined, secret: string) => {
 const makeHandler = Effect.fn("IdeavoRouterProxy.handle")(
   function* (account: typeof IdeavoAccount.IdeavoAccount.Service, routerUrl: string) {
     const request = yield* HttpServerRequest.HttpServerRequest;
+    if (!isLocalRequest(request)) {
+      return HttpServerResponse.text("Forbidden", { status: 403 });
+    }
     if (!matchesSecret(request.headers.authorization, account.routerSecret)) {
       return HttpServerResponse.text("Unauthorized", { status: 401 });
     }
