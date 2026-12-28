@@ -5,7 +5,7 @@
 // Rewriting copy changes its translation keys; the script regenerates them and carries each
 // language's translations over to the new keys, then formats what it touched.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const I18N_APPS = ["apps/desktop", "apps/web", "apps/mobile"];
@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const overlay = join(root, "core", "branding", "overlay");
+// Upstream files the overlay replaces under another name.
+const REMOVED = ["apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml"];
 
 const SCOPE_PATHS = ["apps/server", "apps/web", "apps/desktop", "packages", "scripts", "apps/mobile/src/i18n"];
 const INCLUDE = [/^apps\/(server|web|desktop)\//, /^packages\//, /^scripts\//, /^apps\/mobile\/src\/i18n\//];
@@ -131,6 +133,7 @@ function main() {
   }
   if (!check) {
     if (existsSync(overlay)) cpSync(overlay, root, { recursive: true });
+    for (const path of REMOVED) rmSync(join(root, path), { force: true });
     regenerateTranslations();
     execFileSync("vp", ["fmt", "--no-error-on-unmatched-pattern", ...changed, ...translationFiles()], {
       cwd: root,
