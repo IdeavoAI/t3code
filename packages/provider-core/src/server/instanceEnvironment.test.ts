@@ -108,9 +108,9 @@ describe("mergeProviderInstanceEnvironment", () => {
     ({ environment, libraryPath, keptLibraryPath }) =>
       Effect.gen(function* () {
         const merged = yield* mergeProviderInstanceEnvironment(environment, {
-          APPIMAGE: "/home/ada/T3-Code.AppImage",
+          APPIMAGE: "/home/ada/Core.AppImage",
           APPDIR: appDir,
-          ARGV0: "/home/ada/T3-Code.AppImage",
+          ARGV0: "/home/ada/Core.AppImage",
           OWD: "/home/ada",
           PATH: `${appDir}:${appDir}/usr/sbin::/usr/bin`,
           LD_LIBRARY_PATH: libraryPath,
@@ -130,9 +130,9 @@ describe("mergeProviderInstanceEnvironment", () => {
   it.live("keeps the AppImage runtime out of a spawn that extends the server's environment", () =>
     Effect.gen(function* () {
       const runtime = {
-        APPIMAGE: "/home/ada/T3-Code.AppImage",
+        APPIMAGE: "/home/ada/Core.AppImage",
         APPDIR: appDir,
-        ARGV0: "/home/ada/T3-Code.AppImage",
+        ARGV0: "/home/ada/Core.AppImage",
         OWD: "/home/ada",
         LD_LIBRARY_PATH: `${appDir}/usr/lib`,
       };
@@ -190,20 +190,24 @@ describe("withVendorCliInstallPath", () => {
     {
       label: "appends them after the user's entries",
       path: "/usr/bin",
-      expected: "/usr/bin:/home/ada/.local/bin",
+      expected: "/usr/bin:/home/ada/.local/bin:/home/ada/.opencode/bin",
     },
     {
       label: "keeps an entry the user already has",
       path: "/home/ada/.local/bin/:/usr/bin",
-      expected: "/home/ada/.local/bin/:/usr/bin",
+      expected: "/home/ada/.local/bin/:/usr/bin:/home/ada/.opencode/bin",
     },
     // An empty POSIX PATH entry means the working directory, so it stays.
-    { label: "keeps an empty PATH entry", path: "", expected: ":/home/ada/.local/bin" },
+    {
+      label: "keeps an empty PATH entry",
+      path: "",
+      expected: ":/home/ada/.local/bin:/home/ada/.opencode/bin",
+    },
     {
       label: "follows the instance's HOME, where its installer writes",
       path: "/usr/bin",
       home: "/srv/work",
-      expected: "/usr/bin:/srv/work/.local/bin",
+      expected: "/usr/bin:/srv/work/.local/bin:/srv/work/.opencode/bin",
     },
   ])("puts vendor CLI install folders on PATH: $label", ({ path, home, expected }) =>
     Effect.gen(function* () {
@@ -226,7 +230,7 @@ describe("withVendorCliInstallPath", () => {
           LOCALAPPDATA: "D:\\Local",
         }),
       ).toEqual({
-        Path: "C:\\Windows;c:\\users\\ada\\.local\\bin;D:\\Local\\Programs\\OpenAI\\Codex\\bin;D:\\Local\\agy\\bin",
+        Path: "C:\\Windows;c:\\users\\ada\\.local\\bin;D:\\Local\\Programs\\OpenAI\\Codex\\bin;D:\\Local\\agy\\bin;C:\\Users\\ada\\.opencode\\bin",
         USERPROFILE: "C:\\Users\\ada",
         LOCALAPPDATA: "D:\\Local",
       });

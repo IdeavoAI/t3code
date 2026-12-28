@@ -5,6 +5,9 @@ import {
 } from "@t3tools/contracts/managedPolicy";
 import type { CliReleaseChannel } from "@t3tools/shared/cliRelease";
 
+export const SERVER_UPDATES_UNAVAILABLE =
+  "Updates aren't available for this server yet. Update Core instead.";
+
 /**
  * The update mirror the policy sends updates to, or `undefined` for the public releases. It wins
  * over the environment, which a user can set.

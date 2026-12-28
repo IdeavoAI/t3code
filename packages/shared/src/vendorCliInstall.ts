@@ -19,6 +19,22 @@ const VENDOR_CLI_INSTALL_COMMANDS = {
     posix: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
     windows: "irm https://antigravity.google/cli/install.ps1 | iex",
   },
+  opencode: {
+    binary: "opencode",
+    posix: "curl -fsSL https://opencode.ai/install | bash",
+    windows: [
+      "$ErrorActionPreference='Stop'",
+      "$ProgressPreference='SilentlyContinue'",
+      "[Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor 3072",
+      "$q=[char]34",
+      "$avx2=try{(Add-Type -Name Cpu -Namespace OpenCodeInstall -PassThru -MemberDefinition ('[DllImport('+$q+'kernel32.dll'+$q+')] public static extern bool IsProcessorFeaturePresent(int f);'))::IsProcessorFeaturePresent(40)}catch{$false}",
+      "$target=if($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_IDENTIFIER -like 'ARM*'){'arm64'}elseif($avx2){'x64'}else{'x64-baseline'}",
+      "$package=Invoke-RestMethod ('https://registry.npmjs.org/@opencode%2fcli-windows-'+$target+'/latest')",
+      "$tmp=Join-Path ([IO.Path]::GetTempPath()) ('opencode-'+[guid]::NewGuid())",
+      "New-Item -ItemType Directory -Path $tmp | Out-Null",
+      "try{Invoke-WebRequest -UseBasicParsing -Uri $package.dist.tarball -OutFile (Join-Path $tmp 'cli.tgz'); & (Join-Path ([Environment]::SystemDirectory) 'tar.exe') -xzf (Join-Path $tmp 'cli.tgz') -C $tmp package/bin/opencode.exe; if($LASTEXITCODE){throw 'Could not extract opencode.exe.'}; $bin=Join-Path $env:USERPROFILE '.opencode\\bin'; New-Item -ItemType Directory -Force -Path $bin | Out-Null; Move-Item -Force (Join-Path $tmp 'package\\bin\\opencode.exe') (Join-Path $bin 'opencode.exe')}finally{Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue}",
+    ].join("; "),
+  },
 } as const;
 
 export type VendorCliInstallDriver = keyof typeof VENDOR_CLI_INSTALL_COMMANDS;
@@ -44,7 +60,7 @@ export function vendorCliBinary(driver: VendorCliInstallDriver): string {
  * PATH of a process that is already running, so the server appends these to the PATH it gives
  * providers.
  */
-function vendorCliInstallDirectory(
+export function vendorCliInstallDirectory(
   driver: VendorCliInstallDriver,
   input: {
     readonly platform: NodeJS.Platform;
@@ -58,7 +74,10 @@ function vendorCliInstallDirectory(
       ? Object.entries(input.env).findLast(([key]) => key.toUpperCase() === name)?.[1]
       : input.env[name]
     )?.trim() || undefined;
-  if (!windows) return `${read("HOME") ?? input.home}/.local/bin`;
+  if (!windows) {
+    const home = read("HOME") ?? input.home;
+    return driver === "opencode" ? `${home}/.opencode/bin` : `${home}/.local/bin`;
+  }
   const profile = read("USERPROFILE") ?? input.home;
   const localAppData = read("LOCALAPPDATA") ?? `${profile}\\AppData\\Local`;
   switch (driver) {
@@ -68,6 +87,8 @@ function vendorCliInstallDirectory(
       return `${localAppData}\\Programs\\OpenAI\\Codex\\bin`;
     case "antigravity":
       return `${localAppData}\\agy\\bin`;
+    case "opencode":
+      return `${profile}\\.opencode\\bin`;
   }
 }
 

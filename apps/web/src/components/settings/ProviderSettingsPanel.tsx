@@ -9,6 +9,7 @@ import {
   AuthOrchestrationReadScope,
 } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts/ideavo";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import {
   ProviderDriverKind,
@@ -118,6 +119,7 @@ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
+import { IdeavoAccountRow } from "./IdeavoAccountRow";
 import { ProviderInstanceDetail } from "./ProviderInstanceDetail";
 import { ProviderInstanceRow } from "./ProviderInstanceRow";
 import { useSecretSources } from "./SecretSourceInput";
@@ -525,7 +527,9 @@ export function EnvironmentProviderSettings({
     },
   );
 
-  const rows = deriveProviderInstanceRows(settings, serverProviders, openInstanceId);
+  const rows = [...deriveProviderInstanceRows(settings, serverProviders, openInstanceId)];
+  const ideavoIndex = rows.findIndex((row) => row.driver === IDEAVO_DRIVER_KIND);
+  if (ideavoIndex > 0) rows.unshift(...rows.splice(ideavoIndex, 1));
   // A provider that was asked for but is gone is not swapped for another account.
   const openRow = rows.find(
     (row) => openInstanceId === undefined || row.instanceId === openInstanceId,
@@ -1018,7 +1022,7 @@ function ProviderInstanceEntry({
         effectiveEnabled: projectOverrideEffectiveEnabled,
         disabled: projectOverrideDisabled,
         denial: projectOverrideDenied
-          ? gt`This environment does not support this setting. Update T3 Code on it.`
+          ? gt`This environment does not support this setting. Update Core on it.`
           : undefined,
         onChange: (next: boolean) => actions.writeProjectOverride(instanceId, next),
         onReset: () => actions.writeProjectOverride(instanceId, undefined),
@@ -1085,7 +1089,9 @@ function ProviderInstanceEntry({
     signInKey,
     keyRow,
   }) =>
-    driver === "antigravity" ? (
+    driver === IDEAVO_DRIVER_KIND && !readOnly ? (
+      <IdeavoAccountRow environmentId={environmentId} />
+    ) : driver === "antigravity" ? (
       <ProviderSetupSection {...setupProps} />
     ) : codexSetupMode === "managed" ? (
       <CodexSetupSection
@@ -1160,7 +1166,7 @@ function ProviderInstanceEntry({
       isUpdateDispatching={isUpdateDispatching}
       onUpdate={onUpdate}
       onRemove={
-        isDefault && explicitInstance === undefined
+        isDefault && (explicitInstance === undefined || driver === IDEAVO_DRIVER_KIND)
           ? undefined
           : {
               kind: isDefault ? "reset" : "remove",

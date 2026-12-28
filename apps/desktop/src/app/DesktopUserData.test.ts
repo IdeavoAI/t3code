@@ -6,17 +6,16 @@ import * as Path from "effect/Path";
 
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
-it.effect.each(["t3code", "T3 Code (Alpha)"])(
-  "preserves Windows credential keys from %s without copying browser databases",
-  (sourceName) =>
+it.effect(
+  "preserves Windows credential keys from the legacy profile without copying browser databases",
+  () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-v2-profile-" });
-      const source = path.join(directory, sourceName);
-      const destination = path.join(directory, "t3code-v2");
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ideavo-profile-" });
+      const source = path.join(directory, "Ideavo (Legacy)");
+      const destination = path.join(directory, "ideavo-core");
       const state = '{"os_crypt":{"encrypted_key":"test-encrypted-key"}}';
-      yield* fs.makeDirectory(path.join(directory, "T3 Code (Alpha)"), { recursive: true });
       yield* fs.makeDirectory(path.join(source, "IndexedDB"), { recursive: true });
       yield* fs.writeFileString(path.join(source, "Local State"), state);
       yield* fs.writeFileString(path.join(source, "IndexedDB", "LOCK"), "V1 owns this database");
@@ -38,6 +37,25 @@ it.effect.each(["t3code", "T3 Code (Alpha)"])(
         yield* fs.readFileString(path.join(destination, "Local State")),
         "existing V2 state",
       );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect.each(["t3code", "T3 Code (Alpha)", "t3code-v2"])(
+  "never imports a T3 Code profile from %s",
+  (sourceName) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ideavo-profile-" });
+      yield* fs.makeDirectory(path.join(directory, sourceName), { recursive: true });
+      yield* fs.writeFileString(path.join(directory, sourceName, "Local State"), "t3 state");
+      const resolved = yield* resolveUserDataPath({
+        appDataDirectory: directory,
+        isDevelopment: false,
+        platform: "win32",
+      });
+      assert.equal(resolved, path.join(directory, "ideavo-core"));
+      assert.isFalse(yield* fs.exists(path.join(directory, "ideavo-core", "Local State")));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 

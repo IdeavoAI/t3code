@@ -1,7 +1,9 @@
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
+import { withVendorCliInstallPath } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { compareSemverVersions } from "@t3tools/shared/semver";
 import {
   CommandResolutionCache,
   resolveCommandPath,
@@ -62,6 +64,7 @@ export interface VendorCliInstallInput {
   readonly env: NodeJS.ProcessEnv;
   /** Finds a usable CLI, or fails. It runs before the script too, so a usable CLI is never reinstalled. */
   readonly verify?: Effect.Effect<VendorCliExecutable, VendorCliInstallationError>;
+  readonly minimumVersion?: string;
   readonly fallback?: VendorCliFallback;
 }
 
@@ -84,6 +87,7 @@ const DISPLAY_NAMES: Record<VendorCliInstallDriver, string> = {
   claudeAgent: "Claude Code",
   codex: "Codex",
   antigravity: "Antigravity",
+  opencode: "OpenCode",
 };
 const SCRIPT_TIMEOUT = "15 minutes";
 const VERSION_TIMEOUT = "30 seconds";
@@ -160,6 +164,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
     claudeAgent: yield* SubscriptionRef.make(idle("claudeAgent")),
     codex: yield* SubscriptionRef.make(idle("codex")),
     antigravity: yield* SubscriptionRef.make(idle("antigravity")),
+    opencode: yield* SubscriptionRef.make(idle("opencode")),
   } satisfies Record<VendorCliInstallDriver, SubscriptionRef.SubscriptionRef<ProviderInstallState>>;
   // The one install running per driver. While it runs, its operation is the driver's state.
   const running = new Map<
@@ -189,7 +194,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   ) {
     const name = DISPLAY_NAMES[driver];
     const missing = () =>
-      failure(driver, "verify", `The ${name} installer finished, but T3 Code cannot find the CLI.`);
+      failure(driver, "verify", `The ${name} installer finished, but Core cannot find the CLI.`);
     const executablePath = yield* resolveCommandPath(vendorCliBinary(driver), { env }).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
@@ -280,7 +285,31 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
     const { driver } = input;
     const state = states[driver];
     const name = DISPLAY_NAMES[driver];
-    const verify = input.verify ?? probeBinary(driver, input.env);
+    const { minimumVersion } = input;
+    const env =
+      minimumVersion === undefined
+        ? input.env
+        : yield* withVendorCliInstallPath(input.env, input.env, { first: driver }).pipe(
+            Effect.provideService(HostProcess.Platform, platform),
+            Effect.provideService(HostProcess.HomeDirectory, home),
+          );
+    const probed = input.verify ?? probeBinary(driver, env);
+    const verify =
+      minimumVersion === undefined
+        ? probed
+        : probed.pipe(
+            Effect.filterOrFail(
+              (executable) =>
+                executable.version !== null &&
+                compareSemverVersions(executable.version, minimumVersion) >= 0,
+              (executable) =>
+                failure(
+                  driver,
+                  "verify",
+                  `Core needs ${name} ${minimumVersion} or newer, but found ${executable.version ?? "an unknown version"} at ${executable.executablePath}.`,
+                ),
+            ),
+          );
     return yield* gate.withPermit(
       Effect.gen(function* () {
         const active = running.get(driver);
@@ -385,7 +414,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
           const existing = yield* verify.pipe(Effect.option);
           if (Option.isSome(existing)) return yield* succeed(existing.value);
           yield* update({ phase: "downloading", message: `Running the ${name} installer.` });
-          const script = yield* runScript(driver, input.env).pipe(Effect.result);
+          const script = yield* runScript(driver, env).pipe(Effect.result);
           const scriptFailure =
             script._tag === "Failure"
               ? script.failure

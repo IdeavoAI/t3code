@@ -28,14 +28,18 @@ import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
 } from "@t3tools/provider-core/server/instanceEnvironment";
+import { IDEAVO_DRIVER_KIND, IDEAVO_OPENCODE_MIN_VERSION } from "@t3tools/contracts/ideavo";
+import { OpenCodeSettings } from "@t3tools/provider-opencode/settings";
 
 const ANTIGRAVITY = ProviderDriverKind.make("antigravity");
 const CODEX = ProviderDriverKind.make("codex");
 const CLAUDE = ProviderDriverKind.make("claudeAgent");
+const OPENCODE = ProviderDriverKind.make("opencode");
 const hasBinaryPath = Schema.is(Schema.Struct({ binaryPath: Schema.String }));
 const decodeCodexSettings = Schema.decodeUnknownEffect(CodexSettings);
 const decodeAntigravitySettings = Schema.decodeUnknownEffect(AntigravitySettings);
 const decodeClaudeSettings = Schema.decodeUnknownEffect(ClaudeSettings);
+const decodeOpenCodeSettings = Schema.decodeUnknownEffect(OpenCodeSettings);
 const isTerminal = (state: ProviderInstallState) =>
   state.phase === "succeeded" || state.phase === "failed" || state.phase === "cancelled";
 
@@ -120,8 +124,16 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       installation.remove(protectedPaths).pipe(Effect.andThen(installation.state)),
   });
 
-  const vendorRoute = (driver: VendorCliInstallDriver, env: NodeJS.ProcessEnv): InstallRoute => ({
-    start: vendorInstallation.start({ driver, env }),
+  const vendorRoute = (
+    driver: VendorCliInstallDriver,
+    env: NodeJS.ProcessEnv,
+    minimumVersion?: string,
+  ): InstallRoute => ({
+    start: vendorInstallation.start({
+      driver,
+      env,
+      ...(minimumVersion === undefined ? {} : { minimumVersion }),
+    }),
     cancel: (operationId) => vendorInstallation.cancel(driver, operationId),
     changes: vendorInstallation.changes(driver),
     checkForUpdate: Effect.void,
@@ -198,7 +210,13 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
   ) {
     const instance = yield* instances.getInstance(instanceId);
     const driver = instance?.driverKind;
-    if (driver !== ANTIGRAVITY && driver !== CODEX && driver !== CLAUDE) {
+    if (
+      driver !== ANTIGRAVITY &&
+      driver !== CODEX &&
+      driver !== CLAUDE &&
+      driver !== OPENCODE &&
+      driver !== IDEAVO_DRIVER_KIND
+    ) {
       return yield* new ProviderSetupError({
         instanceId,
         operation,
@@ -218,7 +236,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         instanceId,
         operation,
         detail:
-          "This provider runs a custom executable. Clear Command in its settings to manage installation in T3 Code.",
+          "This provider runs a custom executable. Clear Command in its settings to manage installation in Core.",
       });
     // The vendor scripts install into these folders, so their verify step must look there too.
     const env = yield* withVendorCliInstallPath(
@@ -246,6 +264,23 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         return yield* customExecutable();
       }
       return { driver, route: vendorRoute("claudeAgent", env) };
+    }
+    if (driver === OPENCODE || driver === IDEAVO_DRIVER_KIND) {
+      const config = yield* decodeOpenCodeSettings(entry?.config ?? {}).pipe(
+        Effect.mapError(invalidConfig),
+      );
+      const binaryPath = config.binaryPath.trim();
+      if (refuseCustomExecutable && binaryPath && binaryPath !== "opencode") {
+        return yield* customExecutable();
+      }
+      return {
+        driver,
+        route: vendorRoute(
+          "opencode",
+          env,
+          driver === IDEAVO_DRIVER_KIND ? IDEAVO_OPENCODE_MIN_VERSION : undefined,
+        ),
+      };
     }
     const config = yield* decodeAntigravitySettings(entry?.config ?? {}).pipe(
       Effect.mapError(invalidConfig),
@@ -311,6 +346,8 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
   for (const [vendorDriver, driver] of [
     ["claudeAgent", CLAUDE],
     ["codex", CODEX],
+    ["opencode", OPENCODE],
+    ["opencode", IDEAVO_DRIVER_KIND],
   ] as const) {
     yield* vendorInstallation.changes(vendorDriver).pipe(
       succeededOnce,
@@ -357,7 +394,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         instanceId: input.instanceId,
         operation: "remove-install",
         detail:
-          "T3 Code did not install this CLI, so it cannot remove it. Use the vendor's uninstall steps.",
+          "Core did not install this CLI, so it cannot remove it. Use the vendor's uninstall steps.",
       });
     }
     const entries = yield* readEntries(input.instanceId, "remove-install");

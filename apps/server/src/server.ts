@@ -72,6 +72,9 @@ import * as SpeechAligner from "./speech/SpeechAligner.ts";
 import * as SpeechService from "./speech/SpeechService.ts";
 import * as CloudSpeech from "./speech/CloudSpeech.ts";
 import { speechHttpApiLayer } from "./speech/http.ts";
+import { ideavoHttpApiLayer } from "./ideavo/http.ts";
+import * as IdeavoAccount from "./ideavo/IdeavoAccount.ts";
+import * as IdeavoRouterProxy from "./ideavo/routerProxy.ts";
 import * as OpenRouterSignIn from "./speech/OpenRouterSignIn.ts";
 import { speechStreamRouteLayer } from "./speech/stream.ts";
 import * as SpeechSynthesisStreams from "./speech/synthesisStreams.ts";
@@ -1050,6 +1053,7 @@ const layerMakeRoutes = Layer.mergeAll(
       Layer.provide(PreviewHttp.layer.pipe(Layer.provide(ThreadBrowser.layer))),
       Layer.provide(ProjectHttp.layer),
       Layer.provide(speechHttpApiLayer),
+      Layer.provide(ideavoHttpApiLayer),
       Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),
       Layer.provide(WebhookRoute.layer.pipe(Layer.provide(RelayDeliveryProof.layer))),
       Layer.provide(AuthHttp.layerAuthenticatedAuth),
@@ -1062,6 +1066,7 @@ const layerMakeRoutes = Layer.mergeAll(
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
+    IdeavoRouterProxy.layer,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
     ServerHttp.layerStaticAndDevRoute,
@@ -1151,6 +1156,7 @@ const layerMakeRoutes = Layer.mergeAll(
       ),
     ),
   ),
+  Layer.provide(IdeavoAccount.layer),
   Layer.provide(
     OpenRouterSignIn.layer.pipe(
       Layer.provideMerge(CloudSpeech.layer.pipe(Layer.provide(SecretResolver.layer))),

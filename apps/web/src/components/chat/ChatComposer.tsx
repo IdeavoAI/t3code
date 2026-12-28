@@ -318,6 +318,8 @@ import { ComposerPromptLengthValidation } from "./ComposerPromptLengthValidation
 import { notifyIfDraftWorkPending, pendingDraftWork } from "./pendingDraftWork";
 import { importComposerThreadAttachment } from "./composerThreadImport";
 import { observeResize } from "~/lib/observeResize";
+import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
+import { useIdeavoSignedIn } from "../../hooks/useSettings";
 
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
@@ -1373,6 +1375,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? undefined
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
+  const ideavoSignedIn = useIdeavoSignedIn(environmentId);
+  const ideavoSelected =
+    multipleModelSelections === null
+      ? selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID
+      : multipleModelSelections.some(
+          (selection) => selection.instanceId === IDEAVO_PROVIDER_INSTANCE_ID,
+        );
+  const ideavoSendBlockReason =
+    ideavoSelected && !ideavoSignedIn ? gt`Sign in to Ideavo to use this model` : null;
   const providerSendBlockReason = getAntigravitySendBlockReason(
     selectedProviderEntry?.snapshot,
     selectedModel,
@@ -1385,6 +1396,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? attachmentBlockReason
       : (attachmentBlockReason ??
         runtimeModeCeilingDenial ??
+        ideavoSendBlockReason ??
         (multipleModelSelections === null ? providerSendBlockReason : null)));
   const isSendDisabled = sendDisabledReason !== null;
   const selectedProviderStatus = selectedProviderEntry?.snapshot ?? null;
@@ -4910,7 +4922,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             : null,
         providerAvailable:
           multipleModelSelections !== null ||
-          (!noProviderAvailable && providerSendBlockReason === null),
+          (!noProviderAvailable &&
+            providerSendBlockReason === null &&
+            ideavoSendBlockReason === null),
         selectedProvider,
         selectedModel,
         selectedProviderModels,

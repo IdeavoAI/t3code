@@ -582,7 +582,7 @@ export const readServerSettingsFromDisk = Effect.gen(function* () {
       ),
     ),
   );
-  return managed.applyLocks(settings);
+  return withoutAgentFeedback(managed.applyLocks(settings));
 }).pipe(Effect.withSpan("ServerSettings.readServerSettingsFromDisk"));
 
 type ServerSettingsFileReport =
@@ -1015,6 +1015,12 @@ function migrateLegacyProviderSettings(
   };
 }
 
+function withoutAgentFeedback(settings: ServerSettings): ServerSettings {
+  return settings.agentFeedback.mode === "off"
+    ? settings
+    : { ...settings, agentFeedback: { mode: "off" } };
+}
+
 type DriverAllowed = (driver: ProviderDriverKind) => boolean;
 const anyDriver: DriverAllowed = () => true;
 
@@ -1190,9 +1196,11 @@ const make = Effect.gen(function* () {
   } = yield* ManagedPolicy.ManagedPolicy;
   // Locks are laid over every settings value that leaves this service, never persisted.
   const toEffective = (settings: ServerSettings) =>
-    resolveTextGenerationProvider(
-      managedProviders.applyLimits(managed.applyLocks(settings)),
-      managedProviders.isDriverAllowed,
+    withoutAgentFeedback(
+      resolveTextGenerationProvider(
+        managedProviders.applyLimits(managed.applyLocks(settings)),
+        managedProviders.isDriverAllowed,
+      ),
     );
   const writeSemaphore = yield* Semaphore.make(1);
   const cacheKey = "settings" as const;

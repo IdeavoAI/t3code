@@ -319,7 +319,7 @@ it.effect.skipIf(windowsHost)(
       const codePath = path.join(binDir, "code");
       yield* fileSystem.writeFileString(codePath, "#!/bin/sh\n");
       yield* fileSystem.chmod(codePath, 0o755);
-      const appDir = "/tmp/.mount_T3-CodeAbc";
+      const appDir = "/tmp/.mount_CoreAbc";
 
       const spawned: ChildProcess.StandardCommand[] = [];
       yield* Effect.gen(function* () {
@@ -337,9 +337,9 @@ it.effect.skipIf(windowsHost)(
         Effect.provideService(HostProcess.Environment, {
           PATH: `${appDir}/usr/bin:${binDir}`,
           DISPLAY: ":0",
-          APPIMAGE: "/home/user/T3-Code.AppImage",
+          APPIMAGE: "/home/user/Core.AppImage",
           APPDIR: appDir,
-          ARGV0: "/home/user/T3-Code.AppImage",
+          ARGV0: "/home/user/Core.AppImage",
           OWD: "/home/user",
         }),
       );
@@ -569,7 +569,7 @@ it.effect("a Linux editor opened from the systemd service starts in its own scop
       PATH: binDir,
       DISPLAY: ":0",
       XDG_RUNTIME_DIR: "/run/user/1000",
-      T3_BOOT_SERVICE_UNIT: "t3code.service",
+      T3_BOOT_SERVICE_UNIT: "ideavo-core.service",
     };
 
     const spawned: string[] = [];

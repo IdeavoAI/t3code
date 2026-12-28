@@ -929,17 +929,6 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("notification toast popup completion input approval failure")],
   },
   {
-    id: "telemetry",
-    title: msg("Telemetry"),
-    to: "/settings/general",
-    searchTerms: [
-      msg("Privacy & telemetry"),
-      msg(
-        "privacy analytics usage data tracking opt out diagnostics crash reports off minimal full",
-      ),
-    ],
-  },
-  {
     id: "language",
     title: msg("Language"),
     to: "/settings/general",
@@ -1205,19 +1194,6 @@ const SETTINGS_ROWS = [
     releaseChannelOnly: true,
   },
   {
-    id: "cli-command",
-    title: msg("t3 command"),
-    to: "/settings/about",
-    searchTerms: [msg("cli terminal shell path install command line")],
-    desktopOnly: true,
-  },
-  {
-    id: "mobile-app",
-    title: msg("Mobile app"),
-    to: "/settings/about",
-    searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
-  },
-  {
     id: "welcome-page",
     title: msg("Welcome page"),
     to: "/settings/about",
@@ -1228,7 +1204,13 @@ const SETTINGS_ROWS = [
     id: "privacy-policy",
     title: msg("Privacy policy"),
     to: "/settings/about",
-    searchTerms: [msg("Legal"), msg("telemetry analytics usage data tracking legal opt out")],
+    searchTerms: [msg("Legal"), msg("Ideavo data ads advertising telemetry tracking legal")],
+  },
+  {
+    id: "terms-of-service",
+    title: msg("Terms of Service"),
+    to: "/settings/about",
+    searchTerms: [msg("Legal"), msg("Ideavo terms conditions agreement legal")],
   },
   {
     id: "telemetry-export",
@@ -1500,7 +1482,7 @@ const SETTINGS_ROWS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in T3 Code"),
+    title: msg("Open pull requests in Core"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -2030,7 +2012,7 @@ const SETTINGS_SUBSECTIONS = {
   },
   about: {
     title: msg("App"),
-    rows: ["app-version", "update-track", "cli-command", "mobile-app", "welcome-page"],
+    rows: ["app-version", "update-track", "welcome-page"],
   },
 } satisfies Record<string, { title: string | Msg; rows: SettingsSearchItemId[] }>;
 

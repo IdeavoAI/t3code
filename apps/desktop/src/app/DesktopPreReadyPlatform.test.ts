@@ -89,12 +89,12 @@ describe("DesktopPreReadyPlatform", () => {
   ])("prepares a $label Linux desktop entry before startup yields", ({ previousEntry }) => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
-    let desktopName = "t3code.desktop";
+    let desktopName = "ideavo-core.desktop";
     let desktopEntry = previousEntry;
     let iconInstalled = false;
     let handler: string | undefined;
     const iconSource = "/tmp/.mount_T3/resources/app.asar/apps/desktop/prod-resources/icon.png";
-    const iconPath = "/xdg/icons/com.t3tools.T3Code.desktop.png";
+    const iconPath = "/xdg/icons/ai.ideavo.Core.desktop.png";
     const iconBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     readFileSyncMock.mockImplementation((path: string) => {
       if (path === iconSource) return iconBytes;
@@ -104,8 +104,8 @@ describe("DesktopPreReadyPlatform", () => {
       desktopName = name;
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
-      if (path === "/xdg/applications/com.t3tools.T3Code.desktop") desktopEntry = String(contents);
-      if (path === "/xdg/com.t3tools.T3Code/open-url") handler = String(contents);
+      if (path === "/xdg/applications/ai.ideavo.Core.desktop") desktopEntry = String(contents);
+      if (path === "/xdg/ai.ideavo.Core/open-url") handler = String(contents);
       if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
 
@@ -124,22 +124,19 @@ describe("DesktopPreReadyPlatform", () => {
               DesktopConfig.layerTest({
                 XDG_DATA_HOME: "/xdg",
                 APPIMAGE: "/Applications/current.AppImage",
-                T3CODE_HOME: " /home/alice/.t3-desktop ",
+                IDEAVO_CORE_HOME: " /home/alice/.t3-desktop ",
               }),
             ),
           ),
         );
         const identity = yield* Effect.promise(() => portalIdentity);
-        assert.equal(identity.desktopName, "com.t3tools.T3Code.desktop");
-        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.t3tools.T3Code/open-url %U");
+        assert.equal(identity.desktopName, "ai.ideavo.Core.desktop");
+        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/ai.ideavo.Core/open-url %U");
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
-        assert.include(identity.handler ?? "", "T3CODE_HOME='/home/alice/.t3-desktop'");
-        assert.include(identity.desktopEntry ?? "", "Name=T3 Code (Beta)");
-        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
-        assert.include(
-          identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.t3tools.T3Code.desktop.png",
-        );
+        assert.include(identity.handler ?? "", "IDEAVO_CORE_HOME='/home/alice/.t3-desktop'");
+        assert.include(identity.desktopEntry ?? "", "Name=Core");
+        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/ideavo-core;");
+        assert.include(identity.desktopEntry ?? "", "Icon=/xdg/icons/ai.ideavo.Core.desktop.png");
         assert.equal(
           copyFileSyncMock.mock.calls.length,
           0,
@@ -155,8 +152,8 @@ describe("DesktopPreReadyPlatform", () => {
     ({ relaunchedByUpdater, restored }) => {
       vi.stubEnv("VITE_DEV_SERVER_URL", "");
       getSwitchValueMock.mockReturnValue("");
-      const entryPath = "/xdg/applications/com.t3tools.T3Code.desktop";
-      const files = new Map([[entryPath, "Exec=/Applications/T3-Code-0.1.8-x86_64.AppImage %U\n"]]);
+      const entryPath = "/xdg/applications/ai.ideavo.Core.desktop";
+      const files = new Map([[entryPath, "Exec=/Applications/Core-0.1.8-x86_64.AppImage %U\n"]]);
       readFileSyncMock.mockImplementation((path: string) => files.get(path) ?? "{}");
       writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
         files.set(path, String(contents));
@@ -170,7 +167,7 @@ describe("DesktopPreReadyPlatform", () => {
               Layer.provide(
                 DesktopConfig.layerTest({
                   XDG_DATA_HOME: "/xdg",
-                  APPIMAGE: "/Applications/T3-Code-x86_64.AppImage",
+                  APPIMAGE: "/Applications/Core-x86_64.AppImage",
                   APPIMAGE_SILENT_INSTALL: relaunchedByUpdater,
                 }),
               ),
@@ -178,13 +175,11 @@ describe("DesktopPreReadyPlatform", () => {
           );
           assert.deepEqual(
             symlinkSyncMock.mock.calls,
-            restored
-              ? [["T3-Code-x86_64.AppImage", "/Applications/T3-Code-0.1.8-x86_64.AppImage"]]
-              : [],
+            restored ? [["Core-x86_64.AppImage", "/Applications/Core-0.1.8-x86_64.AppImage"]] : [],
           );
           assert.include(
-            files.get("/xdg/com.t3tools.T3Code/open-url"),
-            "app='/Applications/T3-Code-x86_64.AppImage'",
+            files.get("/xdg/ai.ideavo.Core/open-url"),
+            "app='/Applications/Core-x86_64.AppImage'",
           );
         }),
       ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
@@ -195,7 +190,7 @@ describe("DesktopPreReadyPlatform", () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
     const execPath = process.execPath;
-    process.execPath = "/opt/T3 Code (Beta)/t3code";
+    process.execPath = "/opt/Core Beta/t3code";
     readlinkSyncMock.mockReturnValue(process.execPath);
 
     return Effect.scoped(
@@ -207,7 +202,7 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const entry = writeFileSyncMock.mock.calls.find(([path]) => path.endsWith(".desktop"))?.[1];
-        assert.include(String(entry), "Exec=/xdg/com.t3tools.T3Code/t3code %U");
+        assert.include(String(entry), "Exec=/xdg/ai.ideavo.Core/t3code %U");
       }),
     ).pipe(
       Effect.ensuring(
@@ -235,7 +230,7 @@ describe("DesktopPreReadyPlatform", () => {
         const entryPath = writeFileSyncMock.mock.calls.find(([path]) =>
           path.endsWith(".desktop"),
         )?.[0];
-        assert.equal(entryPath, "/home/alice/.local/share/applications/com.t3tools.T3Code.desktop");
+        assert.equal(entryPath, "/home/alice/.local/share/applications/ai.ideavo.Core.desktop");
       }),
     ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
   });

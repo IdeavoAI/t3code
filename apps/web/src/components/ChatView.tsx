@@ -294,6 +294,7 @@ import {
   useClientSettings,
   useClientSettingsHydrated,
   useEnvironmentSettings,
+  useIdeavoSignedIn,
 } from "../hooks/useSettings";
 import { useDeadlinePassed, useNowAfter, useNowAfterDeadlines } from "../hooks/useDeadline";
 import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
@@ -501,6 +502,7 @@ import {
   type LocalThreadErrorEntry,
   makeThreadErrorSetter,
 } from "./ChatView.logic";
+import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
 
 const EMPTY_PROVIDERS: ServerProvider[] = [];
 const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
@@ -1376,6 +1378,11 @@ export default function ChatView(props: ChatViewProps) {
   const [chatCanvasStore] = useState(createChatCanvasStore);
 
   const latestRunSettled = isLatestRunSettled(activeLatestRun, activeRuntime);
+  const ideavoSignedIn = useIdeavoSignedIn(environmentId);
+  const showIdeavoAds =
+    ideavoSignedIn &&
+    (activeRuntime?.providerInstanceId ?? activeThread?.modelSelection.instanceId) ===
+      IDEAVO_PROVIDER_INSTANCE_ID;
   const activeThreadEnvironmentId = activeThread?.environmentId;
   const activeThreadProjectId = activeThread?.projectId;
   const activeProjectRef =
@@ -3552,7 +3559,7 @@ export default function ChatView(props: ChatViewProps) {
         : serverConfig === null
           ? gt`Side chats are not ready yet. Try again in a moment.`
           : serverConfig.environment.capabilities.sideChats !== true
-            ? gt`Update this environment's T3 Code server to use side chats.`
+            ? gt`Update this environment's Core server to use side chats.`
             : poppedOut
               ? gt`Return to the main window to start a side chat.`
               : sideChatsOffered && !isServerThread
@@ -4387,6 +4394,17 @@ export default function ChatView(props: ChatViewProps) {
                   {...(onOpenWorktreeSetupTerminal ? { onOpenWorktreeSetupTerminal } : {})}
                   isPreparingWorktree={isPreparingWorktree}
                   footer={timelineFooter}
+                  {...(showIdeavoAds && activeThread
+                    ? {
+                        ideavoAds: {
+                          environmentId,
+                          threadId: activeThread.id,
+                          responding: !latestRunSettled,
+                          runs: serverProjection?.runs ?? EMPTY_RUNS,
+                          sendsToIdeavo: activeProviderInstanceId === IDEAVO_PROVIDER_INSTANCE_ID,
+                        },
+                      }
+                    : {})}
                   footerStatus={
                     shownThreadSyncPhase === null ? null : (
                       <ThreadSyncStatus phase={shownThreadSyncPhase} loadError={threadLoadError} />

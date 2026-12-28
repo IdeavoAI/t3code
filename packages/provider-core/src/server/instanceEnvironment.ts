@@ -1,7 +1,11 @@
 import type { ProviderInstanceEnvironment } from "@t3tools/contracts/providerInstance";
 import { stripAppImageRuntimeEnv } from "@t3tools/shared/appImageRuntimeEnv";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { vendorCliInstallDirectories } from "@t3tools/shared/vendorCliInstall";
+import {
+  type VendorCliInstallDriver,
+  vendorCliInstallDirectories,
+  vendorCliInstallDirectory,
+} from "@t3tools/shared/vendorCliInstall";
 import * as Effect from "effect/Effect";
 
 import { expandHomeVariable } from "./pathExpansion.ts";
@@ -14,6 +18,7 @@ import { expandHomeVariable } from "./pathExpansion.ts";
 export const withVendorCliInstallPath = Effect.fnUntraced(function* (
   env: NodeJS.ProcessEnv,
   installEnv: NodeJS.ProcessEnv = env,
+  options: { readonly first?: VendorCliInstallDriver } = {},
 ) {
   const platform = yield* HostProcess.Platform;
   const windows = platform === "win32";
@@ -29,14 +34,21 @@ export const withVendorCliInstallPath = Effect.fnUntraced(function* (
     const trimmed = entry.replace(/[\\/]+$/u, "");
     return windows ? trimmed.toLowerCase() : trimmed;
   };
-  const present = new Set(current.split(delimiter).map(normalize));
-  const missing = vendorCliInstallDirectories({
-    platform,
-    home: yield* HostProcess.HomeDirectory,
-    env: installEnv,
-  }).filter((directory) => !present.has(normalize(directory)));
-  if (missing.length === 0) return env;
-  return { ...env, [key]: [current, ...missing].join(delimiter) };
+  const location = { platform, home: yield* HostProcess.HomeDirectory, env: installEnv };
+  const first =
+    options.first === undefined ? undefined : vendorCliInstallDirectory(options.first, location);
+  const entries = current
+    .split(delimiter)
+    .filter((entry) => first === undefined || normalize(entry) !== normalize(first));
+  const present = new Set(entries.map(normalize));
+  const missing = vendorCliInstallDirectories(location).filter(
+    (directory) => directory !== first && !present.has(normalize(directory)),
+  );
+  if (first === undefined && missing.length === 0) return env;
+  return {
+    ...env,
+    [key]: [...(first === undefined ? [] : [first]), ...entries, ...missing].join(delimiter),
+  };
 });
 
 export const mergeProviderInstanceEnvironment = Effect.fn(function* (

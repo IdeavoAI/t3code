@@ -1,6 +1,8 @@
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
+import { useIdeavoSignIn } from "~/hooks/useIdeavoSignIn";
 import {
   type ResolvedKeybindingsConfig,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
@@ -51,6 +53,7 @@ import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
+import { usePrimaryEnvironmentId } from "../../state/environments";
 import {
   modelPickerJumpCommandForIndex,
   modelPickerJumpIndexFromCommand,
@@ -65,7 +68,9 @@ import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import { TooltipProvider } from "../ui/tooltip";
-import { InlineButton } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
+import { IdeavoIcon } from "../Icons";
+import { IdeavoTermsNotice } from "../IdeavoTermsNotice";
 import { Badge } from "../ui/badge";
 import {
   isProviderInstancePickerReady,
@@ -76,6 +81,7 @@ import {
 } from "../../providerInstances";
 import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
 import { hasRuntimeModelCatalog } from "../../providerModels";
+import { useIdeavoOpenCode } from "~/hooks/useIdeavoOpenCode";
 
 type ModelPickerItem = {
   slug: string;
@@ -203,6 +209,80 @@ function modelJumpLabelsByKey(
     }
   }
   return mapping.size > 0 ? mapping : EMPTY_MODEL_JUMP_LABELS;
+}
+
+function IdeavoSignInCard({
+  ideavo,
+  openCode,
+  remote,
+  className,
+}: {
+  ideavo: ReturnType<typeof useIdeavoSignIn>;
+  openCode: ReturnType<typeof useIdeavoOpenCode>;
+  remote: boolean;
+  className?: string;
+}) {
+  const gt = useGT();
+  const error = openCode.missing ? openCode.error : ideavo.error;
+  const description = openCode.missing
+    ? openCode.installing
+      ? gt`Installing OpenCode, which runs Ideavo models.`
+      : openCode.canInstall
+        ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
+        : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
+    : remote
+      ? gt`Sign in to Ideavo in Core on that computer to use these models.`
+      : ideavo.waiting
+        ? gt`Finish signing in in your browser, then come back here.`
+        : gt`Sign in with your Ideavo account to use these models.`;
+  return (
+    <div
+      className={cn(
+        "mx-2 mt-2 flex shrink-0 items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2.5",
+        className,
+      )}
+    >
+      <IdeavoIcon className="size-5 shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium leading-snug">{gt`Use Ideavo models`}</p>
+        <p
+          className={cn(
+            "mt-0.5 text-xs leading-snug",
+            error ? "text-destructive" : "text-muted-foreground",
+          )}
+          role={error ? "alert" : undefined}
+        >
+          {error || description}
+        </p>
+        {!error && !openCode.missing && !remote ? (
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">
+            <IdeavoTermsNotice />
+          </p>
+        ) : null}
+      </div>
+      {openCode.missing ? (
+        openCode.canInstall ? (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={openCode.installing}
+            onClick={() => void openCode.install()}
+          >
+            {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
+          </Button>
+        ) : null
+      ) : remote ? null : (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={ideavo.starting}
+          onClick={() => void ideavo.signIn()}
+        >
+          {ideavo.waiting ? gt`Open again` : gt`Sign in`}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function ModelPickerProviderNotices({
@@ -398,6 +478,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
   const highlightedModelKeyRef = useRef<string | null>(null);
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
+  const ideavo = useIdeavoSignIn(props.environmentId);
+  const openCode = useIdeavoOpenCode(props.environmentId);
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const activeEntry = props.instanceEntries.find(
     (entry) => entry.instanceId === props.activeInstanceId,
   );
@@ -547,6 +630,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     if (!entry) {
       return null;
     }
+    if (instanceId === IDEAVO_PROVIDER_INSTANCE_ID && !ideavo.signedIn) return null;
     const resolvedModel = resolveSelectableModel(entry.driverKind, modelSlug, options);
     if (!resolvedModel) return null;
     if (additive && onToggleModel) {
@@ -688,7 +772,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     return disabled;
   })();
   const sidebarInstanceEntries = (() => {
-    const enabledEntries = instanceEntries.filter(isProviderInstancePickerVisible);
+    const enabledEntries = instanceEntries
+      .filter(isProviderInstancePickerVisible)
+      .sort(
+        (a, b) =>
+          Number(b.instanceId === IDEAVO_PROVIDER_INSTANCE_ID) -
+          Number(a.instanceId === IDEAVO_PROVIDER_INSTANCE_ID),
+      );
     if (!isLocked) {
       return enabledEntries;
     }
@@ -1158,6 +1248,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onTouchStart={(e) => e.stopPropagation()}
             />
 
+            {selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID &&
+            (!ideavo.signedIn || openCode.missing) &&
+            !isSearching ? (
+              <IdeavoSignInCard
+                ideavo={ideavo}
+                openCode={openCode}
+                remote={props.environmentId !== primaryEnvironmentId}
+              />
+            ) : null}
             <ModelPickerList
               listRef={modelListRef}
               itemKeys={filteredItemKeys}
@@ -1230,7 +1329,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   return null;
                 }
                 const disabledReason =
-                  getModelDisabledReason?.(model.instanceId, model.slug) ?? null;
+                  model.instanceId === IDEAVO_PROVIDER_INSTANCE_ID && !ideavo.signedIn
+                    ? gt`Sign in to Ideavo to use this model`
+                    : (getModelDisabledReason?.(model.instanceId, model.slug) ?? null);
                 return (
                   <ModelListRow
                     key={modelKey}

@@ -92,6 +92,7 @@ import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SaveMark, useSaveFeedback } from "./SaveFeedback";
 import type { SecretSource } from "./SecretSourceInput";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
+import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts/ideavo";
 
 const NO_PROJECTS: ReadonlyArray<{
   readonly id: ProjectId;
@@ -274,6 +275,7 @@ export function ProviderInstanceDetail({
   const missing = showsProblem ? missingProviderProgram(provider, instance.config, m) : null;
   const problemDetail = missing?.detail ?? summary.detail;
   const urlAuthAction = provider?.auth.action;
+  const isIdeavo = instance.driver === IDEAVO_DRIVER_KIND;
   const email = provider?.auth.email?.trim();
 
   const managedPolicy = useManagedPolicy(environmentId);
@@ -371,7 +373,7 @@ export function ProviderInstanceDetail({
                 />
               </>
             ) : null}
-            {versionLabel ? (
+            {versionLabel && !isIdeavo ? (
               <>
                 <span aria-hidden> · </span>
                 <span className="tabular-nums">{versionLabel}</span>
@@ -534,7 +536,7 @@ export function ProviderInstanceDetail({
           </Alert>
         ) : null}
 
-        {advisory ? (
+        {advisory && !isIdeavo ? (
           <Alert variant={strongAdvisory ? "warning" : "info"} role="status">
             {strongAdvisory ? (
               <AlertTriangleIcon />
@@ -595,7 +597,7 @@ export function ProviderInstanceDetail({
         className="has-[>[data-slot=settings-group]:empty]:hidden"
       >
         {accountRows}
-        {driverOption ? (
+        {driverOption && !isIdeavo ? (
           <div {...inertWhenReadOnly} className={cn("empty:hidden", inertWhenReadOnly.className)}>
             <ProviderSettingsForm
               definition={driverOption}
@@ -610,7 +612,7 @@ export function ProviderInstanceDetail({
             />
           </div>
         ) : null}
-        {readsUsage ? (
+        {readsUsage && !isIdeavo ? (
           <SettingsRow
             title={
               <>
@@ -635,136 +637,143 @@ export function ProviderInstanceDetail({
         ) : null}
       </SettingsSection>
 
-      <SettingsSection title={gt`Launch settings`} {...inertWhenReadOnly}>
-        {managedRuntime ??
-          (driverOption ? (
-            <ProviderSettingsForm
-              definition={driverOption}
-              part="launch"
-              value={instance.config}
-              idPrefix={`provider-instance-${instanceId}`}
-              onChange={(config) => onUpdate(withProviderConfig(instance, config))}
-              managed={
-                instanceLocks && { keys: instanceLocks.configKeys, reason: instanceLocks.reason }
-              }
-              environmentId={environmentId}
-            />
-          ) : (
+      {isIdeavo ? null : (
+        <>
+          <SettingsSection title={gt`Launch settings`} {...inertWhenReadOnly}>
+            {managedRuntime ??
+              (driverOption ? (
+                <ProviderSettingsForm
+                  definition={driverOption}
+                  part="launch"
+                  value={instance.config}
+                  idPrefix={`provider-instance-${instanceId}`}
+                  onChange={(config) => onUpdate(withProviderConfig(instance, config))}
+                  managed={
+                    instanceLocks && {
+                      keys: instanceLocks.configKeys,
+                      reason: instanceLocks.reason,
+                    }
+                  }
+                  environmentId={environmentId}
+                />
+              ) : (
+                <SettingsRow
+                  title={gt`Not supported`}
+                  description={
+                    (instance.driver === "grok" ? provider?.unavailableReason : undefined) ?? (
+                      <T>
+                        This provider uses{" "}
+                        <code className="text-foreground">
+                          <Var>{String(instance.driver)}</Var>
+                        </code>
+                        , which this version of Core doesn't include. Its settings are kept.
+                      </T>
+                    )
+                  }
+                />
+              ))}
+            <div inert={instanceLocks?.wholeEnvironment}>
+              {instanceLocks?.wholeEnvironment ? (
+                <div className="px-3 pt-3 sm:px-4">
+                  <ManagedNotice>{instanceLocks.reason}</ManagedNotice>
+                </div>
+              ) : null}
+              <div className={instanceLocks?.wholeEnvironment ? "opacity-50" : undefined}>
+                <ProviderEnvironmentSection
+                  environment={providerEnvironmentWithoutNames(
+                    instance.environment,
+                    environmentFieldNames,
+                  )}
+                  onChange={(environment) =>
+                    onUpdate(
+                      withGenericProviderEnvironment(instance, environmentFieldNames, environment),
+                    )
+                  }
+                  secretSources={secretSources}
+                  environmentId={environmentId}
+                  managed={
+                    instanceLocks && {
+                      names: instanceLocks.environmentNames,
+                      reason: instanceLocks.reason,
+                    }
+                  }
+                />
+              </div>
+            </div>
+          </SettingsSection>
+
+          <SettingsSection title={gt`Appearance`}>
             <SettingsRow
-              title={gt`Not supported`}
-              description={
-                (instance.driver === "grok" ? provider?.unavailableReason : undefined) ?? (
-                  <T>
-                    This provider uses{" "}
-                    <code className="text-foreground">
-                      <Var>{String(instance.driver)}</Var>
-                    </code>
-                    , which this version of T3 Code doesn't include. Its settings are kept.
-                  </T>
-                )
+              title={
+                <>
+                  <T>Display name</T>
+                  <SaveMark status={nameSave.status} />
+                </>
+              }
+              description={gt`Shown in the model picker and in threads.`}
+              control={
+                <div
+                  {...inertWhenReadOnly}
+                  className={cn(
+                    "flex w-full min-w-0 items-center justify-end gap-2 @min-[32rem]/settings-row:w-auto",
+                    inertWhenReadOnly.className,
+                  )}
+                >
+                  <ProviderAccentColorPicker
+                    layout="inline"
+                    displayName={name}
+                    value={normalizeProviderAccentColor(instance.accentColor)}
+                    onCommit={(value) =>
+                      nameSave.track(onUpdate(withProviderAccentColor(instance, value)))
+                    }
+                  />
+                  <DraftInput
+                    id={`provider-instance-${instanceId}-display-name`}
+                    aria-label={gt`Display name`}
+                    size="sm"
+                    className="min-w-0 flex-1 @min-[32rem]/settings-row:w-56"
+                    value={instance.displayName ?? ""}
+                    onCommit={(value) =>
+                      nameSave.track(onUpdate(withProviderDisplayName(instance, value)))
+                    }
+                    placeholder={driverOption?.label ?? gt`Provider name`}
+                    spellCheck={false}
+                  />
+                </div>
               }
             />
-          ))}
-        <div inert={instanceLocks?.wholeEnvironment}>
-          {instanceLocks?.wholeEnvironment ? (
-            <div className="px-3 pt-3 sm:px-4">
-              <ManagedNotice>{instanceLocks.reason}</ManagedNotice>
-            </div>
-          ) : null}
-          <div className={instanceLocks?.wholeEnvironment ? "opacity-50" : undefined}>
-            <ProviderEnvironmentSection
-              environment={providerEnvironmentWithoutNames(
-                instance.environment,
-                environmentFieldNames,
-              )}
-              onChange={(environment) =>
-                onUpdate(
-                  withGenericProviderEnvironment(instance, environmentFieldNames, environment),
-                )
-              }
-              secretSources={secretSources}
+          </SettingsSection>
+
+          {provider?.driver === "acpRegistry" ? (
+            <AcpSessionManagementSection
               environmentId={environmentId}
-              managed={
-                instanceLocks && {
-                  names: instanceLocks.environmentNames,
-                  reason: instanceLocks.reason,
-                }
-              }
+              instanceId={instanceId}
+              provider={provider}
+              projects={acpProjects}
+              readOnly={readOnly}
             />
-          </div>
-        </div>
-      </SettingsSection>
+          ) : null}
 
-      <SettingsSection title={gt`Appearance`}>
-        <SettingsRow
-          title={
-            <>
-              <T>Display name</T>
-              <SaveMark status={nameSave.status} />
-            </>
-          }
-          description={gt`Shown in the model picker and in threads.`}
-          control={
-            <div
-              {...inertWhenReadOnly}
-              className={cn(
-                "flex w-full min-w-0 items-center justify-end gap-2 @min-[32rem]/settings-row:w-auto",
-                inertWhenReadOnly.className,
-              )}
-            >
-              <ProviderAccentColorPicker
-                layout="inline"
-                displayName={name}
-                value={normalizeProviderAccentColor(instance.accentColor)}
-                onCommit={(value) =>
-                  nameSave.track(onUpdate(withProviderAccentColor(instance, value)))
-                }
-              />
-              <DraftInput
-                id={`provider-instance-${instanceId}-display-name`}
-                aria-label={gt`Display name`}
-                size="sm"
-                className="min-w-0 flex-1 @min-[32rem]/settings-row:w-56"
-                value={instance.displayName ?? ""}
-                onCommit={(value) =>
-                  nameSave.track(onUpdate(withProviderDisplayName(instance, value)))
-                }
-                placeholder={driverOption?.label ?? gt`Provider name`}
-                spellCheck={false}
-              />
-            </div>
-          }
-        />
-      </SettingsSection>
-
-      {provider?.driver === "acpRegistry" ? (
-        <AcpSessionManagementSection
-          environmentId={environmentId}
-          instanceId={instanceId}
-          provider={provider}
-          projects={acpProjects}
-          readOnly={readOnly}
-        />
-      ) : null}
-
-      {driverOption !== undefined ? (
-        <ProviderModelsSection
-          canManageCustomModels={!readOnly}
-          canWritePreferences={canWriteSettings}
-          instanceId={instanceId}
-          driverKind={isProviderDriverKind(instance.driver) ? instance.driver : null}
-          models={providerModelsForDisplay(provider?.models, customModels)}
-          customModels={customModels}
-          hiddenModels={hiddenModels}
-          favoriteModels={favoriteModels}
-          modelOrder={modelOrder}
-          onChange={updateCustomModels}
-          onHiddenModelsChange={onHiddenModelsChange}
-          onFavoriteModelsChange={onFavoriteModelsChange}
-          onToggleFavorite={onToggleFavorite}
-          onModelOrderChange={onModelOrderChange}
-        />
-      ) : null}
+          {driverOption !== undefined ? (
+            <ProviderModelsSection
+              canManageCustomModels={!readOnly}
+              canWritePreferences={canWriteSettings}
+              instanceId={instanceId}
+              driverKind={isProviderDriverKind(instance.driver) ? instance.driver : null}
+              models={providerModelsForDisplay(provider?.models, customModels)}
+              customModels={customModels}
+              hiddenModels={hiddenModels}
+              favoriteModels={favoriteModels}
+              modelOrder={modelOrder}
+              onChange={updateCustomModels}
+              onHiddenModelsChange={onHiddenModelsChange}
+              onFavoriteModelsChange={onFavoriteModelsChange}
+              onToggleFavorite={onToggleFavorite}
+              onModelOrderChange={onModelOrderChange}
+            />
+          ) : null}
+        </>
+      )}
     </>
   );
 }

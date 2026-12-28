@@ -5,7 +5,10 @@ import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import { withVendorCliInstallPath } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import type { VendorCliInstallDriver } from "@t3tools/shared/vendorCliInstall";
+import {
+  type VendorCliInstallDriver,
+  vendorCliInstallCommand,
+} from "@t3tools/shared/vendorCliInstall";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -54,6 +57,12 @@ const makeHarness = Effect.fn("VendorCliInstallation.test.makeHarness")(function
   return { fs, home, service, env, finished };
 });
 
+it("keeps double quotes out of every Windows install command", () => {
+  for (const driver of ["claudeAgent", "codex", "antigravity", "opencode"] as const) {
+    assert.notInclude(vendorCliInstallCommand(driver, "windows"), '"');
+  }
+});
+
 // Every case runs a POSIX shell script.
 describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("VendorCliInstallation", () => {
   it.live("runs the vendor script and finds the CLI it put in ~/.local/bin", () =>
@@ -99,6 +108,23 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("VendorCliInsta
       const started = yield* service.start({ driver: "claudeAgent", env });
       assert.strictEqual((yield* finished("claudeAgent", started.operationId)).phase, "succeeded");
       assert.isFalse(yield* fs.exists(`${home}/script-ran`));
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
+
+  it.live("reruns the script over an older CLI and finds its own ahead of PATH", () =>
+    Effect.gen(function* () {
+      const cli = (version: string) => `#!/bin/sh\nprintf '%s\\n' '${version}'\n`;
+      const { fs, home, service, env, finished } = yield* makeHarness(
+        `mkdir -p "$HOME/.opencode/bin"\ncat > "$HOME/.opencode/bin/opencode" <<'EOF'\n${cli("2.1.0")}EOF\nchmod +x "$HOME/.opencode/bin/opencode"\n`,
+      );
+      // An older OpenCode on the user's PATH (Homebrew, npm), which the vendor folder follows.
+      yield* fs.writeFileString(`${home}/tools/opencode`, cli("1.14.19"), { mode: 0o755 });
+      const started = yield* service.start({ driver: "opencode", env, minimumVersion: "2.0.0" });
+      assert.deepInclude(yield* finished("opencode", started.operationId), {
+        phase: "succeeded",
+        executablePath: `${home}/.opencode/bin/opencode`,
+        installedVersion: "2.1.0",
+      });
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
 
