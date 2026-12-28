@@ -12,13 +12,13 @@ describe("merge-update-manifests", () => {
       "mac",
       `version: 0.0.4
 files:
-  - url: T3-Code-0.0.4-arm64.zip
+  - url: Core-0.0.4-arm64.zip
     sha512: arm64zip
     size: 125621344
-  - url: T3-Code-0.0.4-arm64.dmg
+  - url: Core-0.0.4-arm64.dmg
     sha512: arm64dmg
     size: 131754935
-path: T3-Code-0.0.4-arm64.zip
+path: Core-0.0.4-arm64.zip
 sha512: arm64zip
 releaseDate: '2026-03-07T10:32:14.587Z'
 `,
@@ -29,13 +29,13 @@ releaseDate: '2026-03-07T10:32:14.587Z'
       "mac",
       `version: 0.0.4
 files:
-  - url: T3-Code-0.0.4-x64.zip
+  - url: Core-0.0.4-x64.zip
     sha512: x64zip
     size: 132000112
-  - url: T3-Code-0.0.4-x64.dmg
+  - url: Core-0.0.4-x64.dmg
     sha512: x64dmg
     size: 138148807
-path: T3-Code-0.0.4-x64.zip
+path: Core-0.0.4-x64.zip
 sha512: x64zip
 releaseDate: '2026-03-07T10:36:07.540Z'
 `,
@@ -48,12 +48,7 @@ releaseDate: '2026-03-07T10:36:07.540Z'
     assert.equal(merged.releaseDate, "2026-03-07T10:36:07.540Z");
     assert.deepStrictEqual(
       merged.files.map((file) => file.url),
-      [
-        "T3-Code-0.0.4-arm64.zip",
-        "T3-Code-0.0.4-arm64.dmg",
-        "T3-Code-0.0.4-x64.zip",
-        "T3-Code-0.0.4-x64.dmg",
-      ],
+      ["Core-0.0.4-arm64.zip", "Core-0.0.4-arm64.dmg", "Core-0.0.4-x64.zip", "Core-0.0.4-x64.dmg"],
     );
 
     const serialized = serializePlatformUpdateManifest("mac", merged);
@@ -66,7 +61,7 @@ releaseDate: '2026-03-07T10:36:07.540Z'
       "win",
       `version: 0.0.4
 files:
-  - url: T3-Code-0.0.4-arm64.exe
+  - url: Core-0.0.4-arm64.exe
     sha512: arm64exe
     size: 1
 releaseDate: '2026-03-07T10:32:14.587Z'
@@ -78,7 +73,7 @@ releaseDate: '2026-03-07T10:32:14.587Z'
       "win",
       `version: 0.0.5
 files:
-  - url: T3-Code-0.0.5-x64.exe
+  - url: Core-0.0.5-x64.exe
     sha512: x64exe
     size: 1
 releaseDate: '2026-03-07T10:36:07.540Z'

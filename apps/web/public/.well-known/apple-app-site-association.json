@@ -3,9 +3,9 @@
     "details": [
       {
         "appIDs": [
-          "ARK85ZXQ4Z.com.t3tools.t3code",
-          "ARK85ZXQ4Z.com.t3tools.t3code.preview",
-          "ARK85ZXQ4Z.com.t3tools.t3code.dev"
+          "ARK85ZXQ4Z.ai.ideavo.core",
+          "ARK85ZXQ4Z.ai.ideavo.core.preview",
+          "ARK85ZXQ4Z.ai.ideavo.core.dev"
         ],
         "components": [{ "/": "/threads/*" }]
       }

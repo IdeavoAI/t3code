@@ -11,8 +11,8 @@ describe("provider auth return destinations", () => {
     ).toBe(`${scheme}://app/settings/providers?instanceId=work`);
   });
   it.each([
-    "t3code://attacker/welcome",
-    "t3code://app/welcome/../evil",
+    "ideavo-core://attacker/welcome",
+    "ideavo-core://app/welcome/../evil",
     "https://attacker.example/welcome",
   ])("rejects %s", (url) => expect(providerAuthReturnUrl(url)).toBeUndefined());
 });
