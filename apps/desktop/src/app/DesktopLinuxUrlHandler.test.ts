@@ -304,7 +304,7 @@ describe("DesktopLinuxUrlHandler", () => {
     const execPath = process.execPath;
 
     return Effect.gen(function* () {
-      process.execPath = "/opt/Core/t3code";
+      process.execPath = "/opt/Core Beta/t3code";
       yield* runRegister(recorded, { environment: { appImagePath: Option.none() } });
 
       // xdg-open's generic path takes the first Exec word without unquoting it.
