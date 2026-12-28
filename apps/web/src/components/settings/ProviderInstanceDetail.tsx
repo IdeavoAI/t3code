@@ -537,7 +537,7 @@ export function ProviderInstanceDetail({
           </Alert>
         ) : null}
 
-        {advisory ? (
+        {advisory && !isIdeavo ? (
           <Alert variant={strongAdvisory ? "warning" : "info"} role="status">
             {strongAdvisory ? (
               <AlertTriangleIcon />

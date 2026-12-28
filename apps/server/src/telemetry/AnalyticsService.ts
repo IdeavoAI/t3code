@@ -234,7 +234,12 @@ export const make = Effect.gen(function* () {
       ),
   });
   const resolveStatus = (configuredTier: TelemetryTier | undefined): ServerTelemetryStatus => {
-    const status = resolveTelemetryStatus({ env: hostEnvironment, configuredTier, deniedByPolicy });
+    // Core sends no usage data to upstream T3 Code, whatever the environment or saved setting says.
+    const status = resolveTelemetryStatus({
+      env: { ...hostEnvironment, T3CODE_TELEMETRY_ENABLED: "false" },
+      configuredTier,
+      deniedByPolicy,
+    });
     // A cached PATH does not establish consent from the current login shell.
     return hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1" &&
       status.effectiveTier !== "off"
