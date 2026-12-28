@@ -5,6 +5,8 @@ import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
 export const IDEAVO_DRIVER_KIND = ProviderDriverKind.make("ideavo");
 export const IDEAVO_PROVIDER_INSTANCE_ID = ProviderInstanceId.make("ideavo");
 export const IDEAVO_API_KEY_VARIABLE = "IDEAVO_API_KEY";
+// Ideavo writes OpenCode 2 `providers` and `policies` config, which OpenCode 1.x cannot load.
+export const IDEAVO_OPENCODE_MIN_VERSION = "2.0.0";
 
 export const IdeavoSignInRequest = Schema.Struct({
   returnUrl: Schema.NullOr(Schema.String.check(Schema.isMaxLength(2048))),

@@ -2,6 +2,7 @@ import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { compareSemverVersions } from "@t3tools/shared/semver";
 import {
   CommandResolutionCache,
   resolveCommandPath,
@@ -62,6 +63,8 @@ export interface VendorCliInstallInput {
   readonly env: NodeJS.ProcessEnv;
   /** Finds a usable CLI, or fails. It runs before the script too, so a usable CLI is never reinstalled. */
   readonly verify?: Effect.Effect<VendorCliExecutable, VendorCliInstallationError>;
+  /** An older CLI counts as missing, so the script runs to replace it. */
+  readonly minimumVersion?: string;
   readonly fallback?: VendorCliFallback;
 }
 
@@ -282,7 +285,24 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
     const { driver } = input;
     const state = states[driver];
     const name = DISPLAY_NAMES[driver];
-    const verify = input.verify ?? probeBinary(driver, input.env);
+    const { minimumVersion } = input;
+    const probed = input.verify ?? probeBinary(driver, input.env);
+    const verify =
+      minimumVersion === undefined
+        ? probed
+        : probed.pipe(
+            Effect.filterOrFail(
+              (executable) =>
+                executable.version !== null &&
+                compareSemverVersions(executable.version, minimumVersion) >= 0,
+              (executable) =>
+                failure(
+                  driver,
+                  "verify",
+                  `Core needs ${name} ${minimumVersion} or newer, but found ${executable.version ?? "an unknown version"} at ${executable.executablePath}.`,
+                ),
+            ),
+          );
     return yield* gate.withPermit(
       Effect.gen(function* () {
         const active = running.get(driver);

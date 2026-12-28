@@ -28,7 +28,7 @@ import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
 } from "@t3tools/provider-core/server/instanceEnvironment";
-import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts/ideavo";
+import { IDEAVO_DRIVER_KIND, IDEAVO_OPENCODE_MIN_VERSION } from "@t3tools/contracts/ideavo";
 import { OpenCodeSettings } from "@t3tools/provider-opencode/settings";
 
 const ANTIGRAVITY = ProviderDriverKind.make("antigravity");
@@ -124,8 +124,16 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       installation.remove(protectedPaths).pipe(Effect.andThen(installation.state)),
   });
 
-  const vendorRoute = (driver: VendorCliInstallDriver, env: NodeJS.ProcessEnv): InstallRoute => ({
-    start: vendorInstallation.start({ driver, env }),
+  const vendorRoute = (
+    driver: VendorCliInstallDriver,
+    env: NodeJS.ProcessEnv,
+    minimumVersion?: string,
+  ): InstallRoute => ({
+    start: vendorInstallation.start({
+      driver,
+      env,
+      ...(minimumVersion === undefined ? {} : { minimumVersion }),
+    }),
     cancel: (operationId) => vendorInstallation.cancel(driver, operationId),
     changes: vendorInstallation.changes(driver),
     checkForUpdate: Effect.void,
@@ -266,7 +274,14 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       if (refuseCustomExecutable && binaryPath && binaryPath !== "opencode") {
         return yield* customExecutable();
       }
-      return { driver, route: vendorRoute("opencode", env) };
+      return {
+        driver,
+        route: vendorRoute(
+          "opencode",
+          env,
+          driver === IDEAVO_DRIVER_KIND ? IDEAVO_OPENCODE_MIN_VERSION : undefined,
+        ),
+      };
     }
     const config = yield* decodeAntigravitySettings(entry?.config ?? {}).pipe(
       Effect.mapError(invalidConfig),

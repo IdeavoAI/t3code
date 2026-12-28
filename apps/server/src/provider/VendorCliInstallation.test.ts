@@ -102,6 +102,22 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("VendorCliInsta
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
 
+  it.live("reruns the script over a CLI older than the minimum version", () =>
+    Effect.gen(function* () {
+      const cli = (version: string) => `#!/bin/sh\nprintf '%s\\n' '${version}'\n`;
+      const { fs, home, service, env, finished } = yield* makeHarness(
+        `cat > "$HOME/.opencode/bin/opencode" <<'EOF'\n${cli("2.1.0")}EOF\n`,
+      );
+      yield* fs.makeDirectory(`${home}/.opencode/bin`, { recursive: true });
+      yield* fs.writeFileString(`${home}/.opencode/bin/opencode`, cli("1.14.19"), { mode: 0o755 });
+      const started = yield* service.start({ driver: "opencode", env, minimumVersion: "2.0.0" });
+      assert.deepInclude(yield* finished("opencode", started.operationId), {
+        phase: "succeeded",
+        installedVersion: "2.1.0",
+      });
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
+
   it.live("fails with the exit code and none of the script's output", () =>
     Effect.gen(function* () {
       const { service, env, finished } = yield* makeHarness(

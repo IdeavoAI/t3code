@@ -1,6 +1,7 @@
 /* Ideavo's colors for the default theme, kept out of index.css so upstream syncs merge cleanly.
    Loads after index.css: equal specificity wins over the stock theme, and palette themes
    (html[data-theme-id]) still outrank it. */
+@reference "./index.css";
 :root {
   --radius: 0.375rem;
   --background: #f7f8fa;
@@ -24,26 +25,28 @@
   --sidebar-row-hover: #f7f8fa;
 }
 
-:root.dark {
-  --background: #1c1c1c;
-  --surface-raised: #212121;
-  --foreground: #f2f2f2;
-  --card: #212121;
-  --card-foreground: #f2f2f2;
-  --popover: #212121;
-  --popover-foreground: #f2f2f2;
-  --primary: #326dec;
-  --secondary: #2b2b2b;
-  --secondary-foreground: #f2f2f2;
-  --muted: #2b2b2b;
-  --muted-foreground: #8f8f8f;
-  --accent: #303030;
-  --accent-foreground: #f2f2f2;
-  --message-surface: #2b2b2b;
-  --border: #303030;
-  --input: #383838;
-  --sidebar: #121212;
-  --sidebar-stage-fade: #121212;
+:root {
+  @variant dark {
+    --background: #1c1c1c;
+    --surface-raised: #212121;
+    --foreground: #f2f2f2;
+    --card: #212121;
+    --card-foreground: #f2f2f2;
+    --popover: #212121;
+    --popover-foreground: #f2f2f2;
+    --primary: #326dec;
+    --secondary: #2b2b2b;
+    --secondary-foreground: #f2f2f2;
+    --muted: #2b2b2b;
+    --muted-foreground: #8f8f8f;
+    --accent: #303030;
+    --accent-foreground: #f2f2f2;
+    --message-surface: #2b2b2b;
+    --border: #303030;
+    --input: #383838;
+    --sidebar: #121212;
+    --sidebar-stage-fade: #121212;
+  }
 }
 
 [data-app-sidebar] {
@@ -64,13 +67,15 @@
   --sidebar-border: #dcdfe4;
 }
 
-.dark [data-app-sidebar] {
-  --background: #121212;
-  --foreground: #f4f4f5;
-  --card: #121212;
-  --accent: #27272a;
-  --accent-foreground: #f4f4f5;
-  --muted: #171717;
-  --border: #27272a;
-  --input: #383838;
+[data-app-sidebar] {
+  @variant dark {
+    --background: #121212;
+    --foreground: #f4f4f5;
+    --card: #121212;
+    --accent: #27272a;
+    --accent-foreground: #f4f4f5;
+    --muted: #171717;
+    --border: #27272a;
+    --input: #383838;
+  }
 }

@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import { useGT } from "gt-react";
 import { useEffect, useState } from "react";
 
+import { useOwnerWindow } from "../lib/ownerWindow";
 import { ensureLocalApi } from "../localApi";
 import { runEnvironmentSpeech } from "../speech/runEnvironmentSpeech";
 import { usePreparedConnection } from "../state/session";
@@ -11,6 +12,7 @@ import { useIdeavoSignedIn } from "./useSettings";
 
 export function useIdeavoSignIn(environmentId: EnvironmentId | null) {
   const gt = useGT();
+  const view = useOwnerWindow();
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
   const signedIn = useIdeavoSignedIn(environmentId);
   const [phase, setPhase] = useState<"idle" | "starting" | "waiting">("idle");
@@ -29,9 +31,9 @@ export function useIdeavoSignIn(environmentId: EnvironmentId | null) {
         () => undefined,
       );
     };
-    window.addEventListener("focus", checkPending);
-    return () => window.removeEventListener("focus", checkPending);
-  }, [waiting, prepared, pendingState]);
+    view.addEventListener("focus", checkPending);
+    return () => view.removeEventListener("focus", checkPending);
+  }, [view, waiting, prepared, pendingState]);
 
   const signIn = async () => {
     if (prepared === null) return;

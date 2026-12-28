@@ -65,9 +65,9 @@ If you haven't added the Extras bucket, run `scoop bucket add extras` before ins
 
 ### The `t3` command
 
-The desktop app bundles `t3` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal.
+Core ships as a desktop app only and does not install a terminal command; the `t3` commands on this page belong to T3 Code.
 
-- **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+- **Open a folder in the running desktop app**: Drag folders from your file manager onto the desktop sidebar.
 
 ### Windows Subsystem for Linux
 

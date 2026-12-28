@@ -1,6 +1,7 @@
 import { getIdeavoAds } from "@t3tools/client-runtime/ideavo";
-import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { type IdeavoAdMessage } from "@t3tools/contracts/ideavo";
+import { type EnvironmentId, type RunId } from "@t3tools/contracts/baseSchemas";
+import { IDEAVO_PROVIDER_INSTANCE_ID, type IdeavoAdMessage } from "@t3tools/contracts/ideavo";
+import { type OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import { gravityContext } from "@gravity-ai/api";
 import {
   type AdResponse,
@@ -21,6 +22,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import type { TimelineEntry } from "../../session-logic";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
@@ -51,32 +53,48 @@ interface AdTurn {
   readonly live: boolean;
 }
 
-function adTurns(entries: ReadonlyArray<TimelineEntry>, responding: boolean) {
+type AdRun = Pick<OrchestrationV2Run, "id" | "providerInstanceId">;
+
+// Only Ideavo's own turns reach the ad service; a message with no run yet is the send in flight
+function adTurns(
+  entries: ReadonlyArray<TimelineEntry>,
+  runs: ReadonlyArray<AdRun>,
+  responding: boolean,
+) {
+  const providerByRun = new Map(runs.map((run) => [run.id, run.providerInstanceId] as const));
+  const ranOnIdeavo = (runId: RunId | null) =>
+    runId === null || providerByRun.get(runId) === IDEAVO_PROVIDER_INSTANCE_ID;
   const history: IdeavoAdMessage[] = [];
   const turns: Array<Omit<AdTurn, "anchorId" | "live">> = [];
+  let current: number | null = null;
+  let lastUserId: string | null = null;
   for (const entry of entries) {
     if (entry.kind !== "message") continue;
-    const { id, role, text, streaming } = entry.message;
+    const { id, role, text, streaming, runId } = entry.message;
     const content = text.trim();
     if (role === "user") {
+      lastUserId = id;
+      current = null;
+      if (!ranOnIdeavo(runId)) continue;
       if (content) history.push({ role, content });
+      current = turns.length;
       turns.push({
         key: id,
         replyId: null,
         turnContext: content ? history.slice(-MAX_AD_CONTEXT_MESSAGES) : [],
         replyContext: null,
       });
-    } else if (role === "assistant" && turns.length > 0) {
+    } else if (role === "assistant" && current !== null && runId !== null && ranOnIdeavo(runId)) {
       if (!streaming && content) history.push({ role, content });
-      turns[turns.length - 1] = {
-        ...turns[turns.length - 1]!,
+      turns[current] = {
+        ...turns[current]!,
         replyId: id,
         replyContext: streaming || !content ? null : history.slice(-MAX_AD_CONTEXT_MESSAGES),
       };
     }
   }
-  return turns.map((turn, index): AdTurn => {
-    const live = responding && index === turns.length - 1;
+  return turns.map((turn): AdTurn => {
+    const live = responding && turn.key === lastUserId;
     // No reply after the run (error or abort): the ad stays under the user message
     return { ...turn, live, anchorId: turn.replyId ?? (live ? null : turn.key) };
   });
@@ -120,11 +138,12 @@ export function IdeavoAdsProvider(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: string;
   readonly responding: boolean;
+  readonly runs: ReadonlyArray<AdRun>;
   readonly entries: ReadonlyArray<TimelineEntry>;
   readonly children: ReactNode;
 }) {
   const prepared = Option.getOrNull(usePreparedConnection(props.environmentId));
-  const turns = adTurns(props.entries, props.responding);
+  const turns = adTurns(props.entries, props.runs, props.responding);
   const latest = turns.at(-1) ?? null;
   const ads: IdeavoAds | null =
     prepared === null
@@ -281,6 +300,7 @@ function ChatGravityAd(props: {
 
 // After the ad's impression, refreshes every interval while it is in view and the tab is visible
 function useAdRotation(ad: AdResponse, onRefresh: (() => void) | undefined) {
+  const view = useOwnerWindow();
   const slotRef = useRef<HTMLDivElement>(null);
   const [seenImpUrl, setSeenImpUrl] = useState<string>();
   const refresh = useEffectEvent(() => onRefresh?.());
@@ -302,7 +322,7 @@ function useAdRotation(ad: AdResponse, onRefresh: (() => void) | undefined) {
       }, AD_REFRESH_INTERVAL);
     };
     const refreshIfDue = () => {
-      if (!due || !inView || document.visibilityState !== "visible") return;
+      if (!due || !inView || view.document.visibilityState !== "visible") return;
       refresh();
       // The ad stays when no new one comes back, so keep the timer going
       arm();
@@ -315,14 +335,14 @@ function useAdRotation(ad: AdResponse, onRefresh: (() => void) | undefined) {
       { threshold: [0, IN_VIEW_RATIO] },
     );
     observer.observe(element);
-    document.addEventListener("visibilitychange", refreshIfDue);
+    view.document.addEventListener("visibilitychange", refreshIfDue);
     arm();
     return () => {
       clearTimeout(timer);
       observer.disconnect();
-      document.removeEventListener("visibilitychange", refreshIfDue);
+      view.document.removeEventListener("visibilitychange", refreshIfDue);
     };
-  }, [canRefresh]);
+  }, [canRefresh, view]);
 
   const onImpression = () => {
     markAdSeen(ad);

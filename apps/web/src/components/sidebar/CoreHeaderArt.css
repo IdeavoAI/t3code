@@ -1,3 +1,5 @@
+@reference "../../index.css";
+
 [data-core-header-layer="plate"] {
   position: absolute;
   top: 0;
@@ -13,20 +15,23 @@
   stroke-width: 1.4px;
 }
 
-.dark [data-core-header-layer="lines"] {
-  color: #e6e6e6;
-  stroke-width: 1.15px;
-  opacity: 0.85;
+[data-core-header-layer="lines"] {
+  @variant dark {
+    color: #e6e6e6;
+    stroke-width: 1.15px;
+    opacity: 0.85;
+  }
 }
 
-/* Fades in once when the header mounts; the lines breathe only while an agent is working. */
+/* Fades in once when the header mounts; while an agent works the lines blink at 2 fps, so they
+   repaint twice a second instead of every frame. */
 @media (prefers-reduced-motion: no-preference) {
   [data-core-header-layer="plate"] {
     animation: core-header-fade-in 1.1s ease-out 0.1s both;
   }
 
   [data-core-header-art][data-working] [data-core-header-layer="lines"] {
-    animation: core-header-breathe 2.6s ease-in-out infinite;
+    animation: core-header-breathe 2.6s steps(5, jump-none) infinite;
   }
 }
 

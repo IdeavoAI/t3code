@@ -4400,6 +4400,7 @@ export default function ChatView(props: ChatViewProps) {
                           environmentId,
                           threadId: activeThread.id,
                           responding: !latestRunSettled,
+                          runs: serverProjection?.runs ?? EMPTY_RUNS,
                         },
                       }
                     : {})}
