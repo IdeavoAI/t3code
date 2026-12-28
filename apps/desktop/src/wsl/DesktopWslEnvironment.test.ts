@@ -449,7 +449,7 @@ describe("makeIsAvailable", () => {
 });
 
 describe("recheckAvailability", () => {
-  it.effect("keeps using the in-process registry reader after the layer is built", () => {
+  it.effect("keeps WSL off in Core, without probing the registry", () => {
     const spawned: Array<string> = [];
     const recordingSpawner = ChildProcessSpawner.make((command) => {
       if (command._tag === "StandardCommand") {
@@ -495,10 +495,10 @@ describe("recheckAvailability", () => {
 
     return Effect.gen(function* () {
       const wsl = yield* DesktopWslEnvironment;
-      assert.isTrue(yield* wsl.isAvailable);
+      assert.isFalse(yield* wsl.isAvailable);
       assert.deepStrictEqual(spawned, []);
 
-      assert.isTrue(yield* wsl.recheckAvailability);
+      assert.isFalse(yield* wsl.recheckAvailability);
       assert.deepStrictEqual(spawned, []);
     }).pipe(Effect.provide(testLayer));
   });
