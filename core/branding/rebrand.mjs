@@ -84,8 +84,8 @@ const SCOPED_RULES = [
 // Comments name the upstream project on purpose; only code, copy and config change.
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|#(?!!))/;
 
-function rebrandLine(path, line) {
-  if (COMMENT_LINE.test(line)) return line;
+function rebrandLine(path, line, comments) {
+  if (!comments && COMMENT_LINE.test(line)) return line;
   let next = line;
   for (const [from, to] of RULES) next = next.split(from).join(to);
   for (const [pattern, rules] of SCOPED_RULES) {
@@ -95,17 +95,17 @@ function rebrandLine(path, line) {
   return next;
 }
 
-function rebrand(path, text) {
+function rebrand(path, text, comments = false) {
   return text
     .split("\n")
-    .map((line) => rebrandLine(path, line))
+    .map((line) => rebrandLine(path, line, comments))
     .join("\n");
 }
 
 const inScope = (path) => INCLUDE.some((p) => p.test(path)) && !EXCLUDE.some((p) => p.test(path));
 
-export function rebrandFile(path, text) {
-  return inScope(path) ? rebrand(path, text) : text;
+export function rebrandFile(path, text, { comments = false } = {}) {
+  return inScope(path) ? rebrand(path, text, comments) : text;
 }
 
 function main() {
