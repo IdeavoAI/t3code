@@ -41,6 +41,8 @@ const EXCLUDE = [
 
 // Order matters: longer and more specific forms first.
 const RULES = [
+  // Tests that need an install path with spaces keep one.
+  ["/opt/T3 Code (Beta)", "/opt/Core Beta"],
   ["T3 Code (Beta)", "Core"],
   ["T3 Code (Dev)", "Core (Dev)"],
   ["T3 Code (Nightly)", "Core (Nightly)"],
