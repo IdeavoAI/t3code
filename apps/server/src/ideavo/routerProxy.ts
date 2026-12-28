@@ -44,8 +44,11 @@ const matchesSecret = (header: string | undefined, secret: string) => {
   return difference === 0;
 };
 
-const makeHandler = Effect.fn("IdeavoRouterProxy.handle")(
-  function* (account: typeof IdeavoAccount.IdeavoAccount.Service, routerUrl: string) {
+export const makeHandler = Effect.fn("IdeavoRouterProxy.handle")(
+  function* (
+    account: Pick<typeof IdeavoAccount.IdeavoAccount.Service, "routerSecret" | "routerToken">,
+    routerUrl: string,
+  ) {
     const request = yield* HttpServerRequest.HttpServerRequest;
     if (!isLocalRequest(request)) {
       return HttpServerResponse.text("Forbidden", { status: 403 });
