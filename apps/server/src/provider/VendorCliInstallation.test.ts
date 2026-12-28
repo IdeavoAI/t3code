@@ -5,7 +5,10 @@ import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import { withVendorCliInstallPath } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import type { VendorCliInstallDriver } from "@t3tools/shared/vendorCliInstall";
+import {
+  type VendorCliInstallDriver,
+  vendorCliInstallCommand,
+} from "@t3tools/shared/vendorCliInstall";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -52,6 +55,12 @@ const makeHarness = Effect.fn("VendorCliInstallation.test.makeHarness")(function
       Effect.map(Option.getOrThrow),
     );
   return { fs, home, service, env, finished };
+});
+
+it("keeps double quotes out of every Windows install command", () => {
+  for (const driver of ["claudeAgent", "codex", "antigravity", "opencode"] as const) {
+    assert.notInclude(vendorCliInstallCommand(driver, "windows"), '"');
+  }
 });
 
 // Every case runs a POSIX shell script.

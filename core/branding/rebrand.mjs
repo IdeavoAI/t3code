@@ -56,6 +56,9 @@ const RULES = [
   ["T3 Code", "Core"],
   ["com\\.t3tools\\.t3code", "ai\\.ideavo\\.core"],
   ["com.t3tools.t3code", "ai.ideavo.core"],
+  ["snap-shot@t3.codes", "snap-shot@ideavo.ai"],
+  ["Extensions.T3SnapShot", "Extensions.CoreSnapShot"],
+  ["Extensions/T3SnapShot", "Extensions/CoreSnapShot"],
   ["com.t3tools.T3Code", "ai.ideavo.Core"],
   ["T3CODE_HOME", "IDEAVO_CORE_HOME"],
   ["t3code_home", "ideavo_core_home"],
@@ -148,6 +151,23 @@ function main() {
     if (next === text) continue;
     changed.push(path);
     if (!check) NodeFS.writeFileSync(full, next);
+  }
+  if (check) {
+    const overlayFiles = NodeFS.existsSync(overlay)
+      ? NodeFS.readdirSync(overlay, { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => NodePath.relative(overlay, NodePath.join(entry.parentPath, entry.name)))
+      : [];
+    for (const path of overlayFiles) {
+      const target = NodePath.join(root, path);
+      const same =
+        NodeFS.existsSync(target) &&
+        NodeFS.readFileSync(target).equals(NodeFS.readFileSync(NodePath.join(overlay, path)));
+      if (!same) changed.push(path);
+    }
+    for (const path of REMOVED) {
+      if (NodeFS.existsSync(NodePath.join(root, path))) changed.push(path);
+    }
   }
   if (!check) {
     if (NodeFS.existsSync(overlay)) NodeFS.cpSync(overlay, root, { recursive: true });

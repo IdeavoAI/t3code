@@ -55,15 +55,17 @@ interface AdTurn {
 
 type AdRun = Pick<OrchestrationV2Run, "id" | "providerInstanceId">;
 
-// Only Ideavo's own turns reach the ad service; a message with no run yet is the send in flight
+// Only Ideavo's own turns reach the ad service; a message with no run yet is the send in flight,
+// which counts only when the composer sends it to Ideavo
 function adTurns(
   entries: ReadonlyArray<TimelineEntry>,
   runs: ReadonlyArray<AdRun>,
   responding: boolean,
+  sendsToIdeavo: boolean,
 ) {
   const providerByRun = new Map(runs.map((run) => [run.id, run.providerInstanceId] as const));
   const ranOnIdeavo = (runId: RunId | null) =>
-    runId === null || providerByRun.get(runId) === IDEAVO_PROVIDER_INSTANCE_ID;
+    runId === null ? sendsToIdeavo : providerByRun.get(runId) === IDEAVO_PROVIDER_INSTANCE_ID;
   const history: IdeavoAdMessage[] = [];
   const turns: Array<Omit<AdTurn, "anchorId" | "live">> = [];
   let current: number | null = null;
@@ -139,11 +141,12 @@ export function IdeavoAdsProvider(props: {
   readonly threadId: string;
   readonly responding: boolean;
   readonly runs: ReadonlyArray<AdRun>;
+  readonly sendsToIdeavo: boolean;
   readonly entries: ReadonlyArray<TimelineEntry>;
   readonly children: ReactNode;
 }) {
   const prepared = Option.getOrNull(usePreparedConnection(props.environmentId));
-  const turns = adTurns(props.entries, props.runs, props.responding);
+  const turns = adTurns(props.entries, props.runs, props.responding, props.sendsToIdeavo);
   const latest = turns.at(-1) ?? null;
   const ads: IdeavoAds | null =
     prepared === null

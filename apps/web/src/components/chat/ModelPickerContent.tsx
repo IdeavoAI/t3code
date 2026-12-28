@@ -53,6 +53,7 @@ import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
+import { usePrimaryEnvironmentId } from "../../state/environments";
 import {
   modelPickerJumpCommandForIndex,
   modelPickerJumpIndexFromCommand,
@@ -213,10 +214,12 @@ function modelJumpLabelsByKey(
 function IdeavoSignInCard({
   ideavo,
   openCode,
+  remote,
   className,
 }: {
   ideavo: ReturnType<typeof useIdeavoSignIn>;
   openCode: ReturnType<typeof useIdeavoOpenCode>;
+  remote: boolean;
   className?: string;
 }) {
   const gt = useGT();
@@ -227,9 +230,11 @@ function IdeavoSignInCard({
       : openCode.canInstall
         ? gt`Ideavo models run on OpenCode. Install it, then sign in.`
         : gt`Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.`
-    : ideavo.waiting
-      ? gt`Finish signing in in your browser, then come back here.`
-      : gt`Sign in with your Ideavo account to use these models.`;
+    : remote
+      ? gt`Sign in to Ideavo in Core on that computer to use these models.`
+      : ideavo.waiting
+        ? gt`Finish signing in in your browser, then come back here.`
+        : gt`Sign in with your Ideavo account to use these models.`;
   return (
     <div
       className={cn(
@@ -249,7 +254,7 @@ function IdeavoSignInCard({
         >
           {error || description}
         </p>
-        {!error && !openCode.missing ? (
+        {!error && !openCode.missing && !remote ? (
           <p className="mt-1 text-xs leading-snug text-muted-foreground">
             <IdeavoTermsNotice />
           </p>
@@ -266,7 +271,7 @@ function IdeavoSignInCard({
             {openCode.installing ? gt`Installing…` : gt`Install OpenCode`}
           </Button>
         ) : null
-      ) : (
+      ) : remote ? null : (
         <Button
           size="xs"
           variant="outline"
@@ -475,6 +480,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
   const ideavo = useIdeavoSignIn(props.environmentId);
   const openCode = useIdeavoOpenCode(props.environmentId);
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const activeEntry = props.instanceEntries.find(
     (entry) => entry.instanceId === props.activeInstanceId,
   );
@@ -1245,7 +1251,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             {selectedInstanceId === IDEAVO_PROVIDER_INSTANCE_ID &&
             (!ideavo.signedIn || openCode.missing) &&
             !isSearching ? (
-              <IdeavoSignInCard ideavo={ideavo} openCode={openCode} />
+              <IdeavoSignInCard
+                ideavo={ideavo}
+                openCode={openCode}
+                remote={props.environmentId !== primaryEnvironmentId}
+              />
             ) : null}
             <ModelPickerList
               listRef={modelListRef}

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useIdeavoOpenCode } from "../../hooks/useIdeavoOpenCode";
 import { useIdeavoSignIn } from "../../hooks/useIdeavoSignIn";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
+import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { IdeavoIcon } from "../Icons";
 import { IdeavoTermsNotice } from "../IdeavoTermsNotice";
@@ -22,6 +23,7 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
   const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const ideavo = useIdeavoSignIn(environmentId);
   const openCode = useIdeavoOpenCode(environmentId);
+  const remote = environmentId !== usePrimaryEnvironmentId();
   const [account] = useCloudRead(canManage && ideavo.signedIn ? prepared : null, getIdeavoAccount);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -69,6 +71,8 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
           )
         ) : ideavo.signedIn ? (
           gt`Ideavo models are ready to use in the model picker.`
+        ) : remote ? (
+          gt`Sign in to Ideavo in Core on that computer to use Ideavo models.`
         ) : ideavo.waiting ? (
           gt`Finish signing in in your browser, then come back here.`
         ) : (
@@ -105,7 +109,7 @@ export function IdeavoAccountRow({ environmentId }: { readonly environmentId: En
             >
               {gt`Sign out`}
             </Button>
-          ) : openCode.missing ? null : (
+          ) : openCode.missing || remote ? null : (
             <Button
               size="sm"
               variant="outline"

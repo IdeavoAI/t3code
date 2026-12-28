@@ -4401,6 +4401,7 @@ export default function ChatView(props: ChatViewProps) {
                           threadId: activeThread.id,
                           responding: !latestRunSettled,
                           runs: serverProjection?.runs ?? EMPTY_RUNS,
+                          sendsToIdeavo: activeProviderInstanceId === IDEAVO_PROVIDER_INSTANCE_ID,
                         },
                       }
                     : {})}

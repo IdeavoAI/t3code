@@ -7764,6 +7764,7 @@
   "ed66a38561f3551f": "Toggle account email visibility",
   "b7dfcbdfda54b4e4": "Click to reveal email",
   "7d0ec1fcdf687fe3": "Click to hide email",
+  "6d84a950ace60622": "Sign in to Ideavo in Core on that computer to use Ideavo models.",
   "41fced39ff944767": "Signed in with ChatGPT.",
   "fad27a16da82f2b0": "Use your ChatGPT subscription.",
   "d5f214a66343da58": "Retry connection",
@@ -12597,5 +12598,6 @@
   "98c4fc6c73af77f5": "Installing OpenCode, which runs Ideavo models.",
   "1328fb932869a724": "Ideavo models run on OpenCode. Install it, then sign in.",
   "489f12db5267174b": "Ideavo models run on OpenCode. Install it from opencode.ai, then sign in.",
+  "c0629b055a2baaa1": "Sign in to Ideavo in Core on that computer to use these models.",
   "3a034d557754af1c": "Install OpenCode"
 }
