@@ -192,6 +192,11 @@ function translationFiles() {
 // `gt generate` keys copy by its text, so renamed copy gets new keys and loses its translations.
 function regenerateTranslations() {
   const brand = (value) => JSON.parse(rebrand("", JSON.stringify(value)));
+  // Copy renamed only in the CLI files (`t3` -> `ideavo`) shares keys across files, so try it too.
+  const brandCli = (value) => JSON.parse(CLI_COMMAND(JSON.stringify(brand(value))));
+  // Translations join words differently, such as German `t3-Befehl`.
+  const brandCliTranslation = (value) =>
+    JSON.parse(JSON.stringify(brand(value)).replace(/(?<![./~\w-])t3(?![\w./@])/gu, "ideavo"));
   for (const app of I18N_APPS) {
     const dir = translationsDir(app);
     if (!NodeFS.existsSync(NodePath.join(dir, "en.json"))) continue;
@@ -201,9 +206,15 @@ function regenerateTranslations() {
       .filter((file) => file !== "en.json");
     const before = readJson(NodePath.join(dir, "en.json"));
     // A renamed string's new English text is its old text rebranded; match keys on that.
-    const keyByText = new Map(
-      Object.entries(before).map(([key, value]) => [JSON.stringify(brand(value)), key]),
-    );
+    const keyByText = new Map();
+    for (const [variant, translate] of [
+      [brandCli, brandCliTranslation],
+      [brand, brand],
+    ]) {
+      for (const [key, value] of Object.entries(before)) {
+        keyByText.set(JSON.stringify(variant(value)), { key, translate });
+      }
+    }
     const previous = Object.fromEntries(
       languages.map((file) => [file, readJson(NodePath.join(dir, file))]),
     );
@@ -216,8 +227,10 @@ function regenerateTranslations() {
       const translations = readJson(NodePath.join(dir, file));
       for (const [key, value] of Object.entries(after)) {
         if (key in before) continue;
-        const oldKey = keyByText.get(JSON.stringify(value));
-        if (oldKey && oldKey in previous[file]) translations[key] = brand(previous[file][oldKey]);
+        const match = keyByText.get(JSON.stringify(value));
+        if (match && match.key in previous[file]) {
+          translations[key] = match.translate(previous[file][match.key]);
+        }
       }
       NodeFS.writeFileSync(NodePath.join(dir, file), `${JSON.stringify(translations, null, 2)}\n`);
     }
