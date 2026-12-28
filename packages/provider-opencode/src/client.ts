@@ -1,6 +1,5 @@
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { IDEAVO_DRIVER_KIND } from "@t3tools/contracts/ideavo";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { defineProviderClient } from "@t3tools/provider-core/client";
 
 import { OpenCodeSettings } from "./settings.ts";

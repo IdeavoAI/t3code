@@ -84,7 +84,7 @@ export interface AdRequest {
 /** Fetches once per request key; a slot shows the ad from whichever of its requests returned last. */
 export function requestAd(request: AdRequest) {
   const { threadKey, slotKey } = request;
-  const id = `${slotId(threadKey, request.requestKey)}`;
+  const id = slotId(threadKey, request.requestKey);
   if (requested.has(id)) return;
   requested.add(id);
   const shown = state.threads.get(threadKey)?.slots.get(slotKey)?.ad;

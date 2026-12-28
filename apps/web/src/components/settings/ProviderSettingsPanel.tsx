@@ -527,7 +527,7 @@ export function EnvironmentProviderSettings({
     },
   );
 
-  const rows = deriveProviderInstanceRows(settings, serverProviders, openInstanceId);
+  const rows = [...deriveProviderInstanceRows(settings, serverProviders, openInstanceId)];
   const ideavoIndex = rows.findIndex((row) => row.driver === IDEAVO_DRIVER_KIND);
   if (ideavoIndex > 0) rows.unshift(...rows.splice(ideavoIndex, 1));
   // A provider that was asked for but is gone is not swapped for another account.

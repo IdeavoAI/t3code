@@ -2,7 +2,7 @@ import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { getIdeavoAccount, signOutOfIdeavo } from "@t3tools/client-runtime/ideavo";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 import { useIdeavoOpenCode } from "../../hooks/useIdeavoOpenCode";

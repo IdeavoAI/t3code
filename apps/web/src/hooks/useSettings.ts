@@ -3,6 +3,7 @@ import { useRef, useSyncExternalStore, use } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { IDEAVO_API_KEY_VARIABLE, IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   ProviderInstanceMutation,
@@ -11,11 +12,6 @@ import type {
 import {
   DEFAULT_SERVER_SETTINGS,
   requiredScopesForServerSettingsPatch,
-  type EnvironmentId,
-  IDEAVO_API_KEY_VARIABLE,
-  IDEAVO_PROVIDER_INSTANCE_ID,
-  type ProviderInstanceMutation,
-  type ProviderInstanceId,
   ServerSettings,
   DEFAULT_CLIENT_SETTINGS,
   type ServerSettingsPatch,
@@ -558,6 +554,8 @@ export function readEnvironmentSettings(environmentId: EnvironmentId): UnifiedSe
     appAtomRegistry.get(serverEnvironment.settingsValueAtom(environmentId)) ??
     DEFAULT_SERVER_SETTINGS;
   return mergeEnvironmentSettings(serverSettings, getClientSettings());
+}
+
 export function useIdeavoSignedIn(environmentId: EnvironmentId | null): boolean {
   const settings = useAtomValue(
     environmentId ? serverEnvironment.settingsValueAtom(environmentId) : noEnvironmentSettingsAtom,

@@ -8,11 +8,10 @@ import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { IDEAVO_PROVIDER_INSTANCE_ID } from "@t3tools/contracts/ideavo";
 import { type ServerProvider } from "@t3tools/contracts/server";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
-import { m } from "../i18n/messages";
 import { useEnvironmentQuery } from "../state/query";
 import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../state/server";
 import { useEnvironmentScope } from "../state/session";
@@ -24,6 +23,7 @@ const noProvidersAtom = Atom.make<ReadonlyArray<ServerProvider>>([]);
 /** Ideavo runs on the OpenCode CLI: whether it is missing here, and an install for it. */
 export function useIdeavoOpenCode(environmentId: EnvironmentId | null) {
   const gt = useGT();
+  const m = useMessages();
   const providers = useAtomValue(
     environmentId ? providersIgnoringCheckedAtAtom(environmentId) : noProvidersAtom,
   );
@@ -37,7 +37,7 @@ export function useIdeavoOpenCode(environmentId: EnvironmentId | null) {
       : null;
   const installState = useEnvironmentQuery(
     target ? serverEnvironment.providerInstallState(target) : null,
-    useMessages(),
+    m,
   ).data;
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, QUIET);
   const [starting, setStarting] = useState(false);
