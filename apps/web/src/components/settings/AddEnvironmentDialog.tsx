@@ -709,7 +709,6 @@ export function AddEnvironmentDialog({
                 description: gt`Enter a backend host and pairing code.`,
                 icon: <ChevronsLeftRightEllipsisIcon aria-hidden className="size-4" />,
               })}
-              {/* SSH installs upstream server builds into ~/.t3 on the host, so Core hides it for now. */}
             </div>
             <AnimatedHeight>
               {savedBackendMode === "ssh" ? renderSshFields() : renderRemoteModeBody()}

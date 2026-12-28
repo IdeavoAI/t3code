@@ -19,7 +19,6 @@ export const openCodeClient = defineProviderClient({
   },
 });
 
-// Ideavo's hosted models: the OpenCode runtime under Ideavo's own provider identity.
 export const ideavoClient = defineProviderClient({
   driverKind: IDEAVO_DRIVER_KIND,
   label: "Ideavo",

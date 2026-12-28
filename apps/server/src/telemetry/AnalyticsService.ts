@@ -234,7 +234,6 @@ export const make = Effect.gen(function* () {
       ),
   });
   const resolveStatus = (configuredTier: TelemetryTier | undefined): ServerTelemetryStatus => {
-    // Core sends no usage data to upstream T3 Code, whatever the environment or saved setting says.
     const status = resolveTelemetryStatus({
       env: { ...hostEnvironment, T3CODE_TELEMETRY_ENABLED: "false" },
       configuredTier,

@@ -5,7 +5,6 @@ import {
 } from "@t3tools/contracts/managedPolicy";
 import type { CliReleaseChannel } from "@t3tools/shared/cliRelease";
 
-// This build has no release feed of its own; installs from the upstream one would replace it.
 export const SERVER_UPDATES_UNAVAILABLE =
   "Updates aren't available for this server yet. Update Core instead.";
 

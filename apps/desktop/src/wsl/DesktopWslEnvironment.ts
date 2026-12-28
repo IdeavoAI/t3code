@@ -1384,7 +1384,6 @@ export const layer = Layer.effect(
     ): Effect.Effect<A, E> =>
       effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
-    // WSL backends install upstream server builds into ~/.t3, so Core keeps WSL off for now.
     const recheckAvailability = Effect.succeed(false);
     const isAvailable = recheckAvailability;
 

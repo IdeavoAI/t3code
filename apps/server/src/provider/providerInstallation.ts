@@ -265,7 +265,6 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       }
       return { driver, route: vendorRoute("claudeAgent", env) };
     }
-    // Ideavo runs on the same OpenCode CLI, so both install it with OpenCode's script.
     if (driver === OPENCODE || driver === IDEAVO_DRIVER_KIND) {
       const config = yield* decodeOpenCodeSettings(entry?.config ?? {}).pipe(
         Effect.mapError(invalidConfig),

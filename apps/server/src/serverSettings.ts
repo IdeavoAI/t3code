@@ -1015,7 +1015,6 @@ function migrateLegacyProviderSettings(
   };
 }
 
-// Core sends no telemetry, and approved agent feedback is delivered as telemetry.
 function withoutAgentFeedback(settings: ServerSettings): ServerSettings {
   return settings.agentFeedback.mode === "off"
     ? settings

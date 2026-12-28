@@ -19,8 +19,6 @@ const VENDOR_CLI_INSTALL_COMMANDS = {
     posix: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
     windows: "irm https://antigravity.google/cli/install.ps1 | iex",
   },
-  // Ideavo runs on OpenCode 2. Its script has no Windows build, so Windows uses the 2.x npm
-  // package. `--force` lets it take over the `opencode` command from a 1.x `opencode-ai`.
   opencode: {
     binary: "opencode",
     posix: "curl -fsSL https://opencode.ai/install | bash",

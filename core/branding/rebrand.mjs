@@ -25,8 +25,9 @@ const EXCLUDE = [
   /\.mdx?$/,
   // Regenerated from the rewritten source instead, so every language stays in step.
   /\/i18n\/translations\//,
-  // Core ships no mobile app, AUR package or hosted app-link domain.
+  // Core ships no mobile app, AUR package, release workflow or hosted app-link domain.
   /^scripts\/mobile[-/]/,
+  /^scripts\/(generate-release-notes|merge-release-update-manifests|notify-discord-release)(\.test)?\.ts$/,
   /^scripts\/aur-release\.test\.ts$/,
   /^apps\/web\/public\/\.well-known\//,
   /\/testkit\/fixtures\//,
@@ -53,6 +54,7 @@ const RULES = [
   ["T3 Code (Alpha)", "Core (Alpha)"],
   ["T3-Code", "Core"],
   ["T3 Code", "Core"],
+  ["com\\.t3tools\\.t3code", "ai\\.ideavo\\.core"],
   ["com.t3tools.t3code", "ai.ideavo.core"],
   ["com.t3tools.T3Code", "ai.ideavo.Core"],
   ["T3CODE_HOME", "IDEAVO_CORE_HOME"],
@@ -78,14 +80,7 @@ const APP_DIR = [
   [/"t3code:"/g, '"ideavo-core:"'],
   [/`t3code-\$\{/g, "`ideavo-core-${"],
 ];
-// Core's desktop installs its command as `ideavo`; in WSL the server's own `t3` is installed.
-const CLI_COMMAND = (line) =>
-  /WSL/u.test(line) ? line : line.replace(/(?<![./~\w-])t3(?![\w.\-/@])/gu, "ideavo");
 const SCOPED_RULES = [
-  [
-    /^apps\/(desktop\/src\/app\/DesktopCliCommand|web\/src\/components\/settings\/CliCommandSettingsRow)\.tsx?$/,
-    CLI_COMMAND,
-  ],
   [
     /^(apps\/desktop\/src\/app\/DesktopStatePaths|apps\/server\/src\/(cli\/browser|os-jank)|scripts\/dev-runner)\.ts$/,
     HOME_DIR,
@@ -106,7 +101,7 @@ const SCOPED_RULES = [
 ];
 
 // Comments name the upstream project on purpose; only code, copy and config change.
-const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|#(?!!))/;
+const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|#(?!!)|\{\/\*)/;
 
 function rebrandLine(path, line, comments) {
   if (!comments && COMMENT_LINE.test(line)) return line;
@@ -192,11 +187,6 @@ function translationFiles() {
 // `gt generate` keys copy by its text, so renamed copy gets new keys and loses its translations.
 function regenerateTranslations() {
   const brand = (value) => JSON.parse(rebrand("", JSON.stringify(value)));
-  // Copy renamed only in the CLI files (`t3` -> `ideavo`) shares keys across files, so try it too.
-  const brandCli = (value) => JSON.parse(CLI_COMMAND(JSON.stringify(brand(value))));
-  // Translations join words differently, such as German `t3-Befehl`.
-  const brandCliTranslation = (value) =>
-    JSON.parse(JSON.stringify(brand(value)).replace(/(?<![./~\w-])t3(?![\w./@])/gu, "ideavo"));
   for (const app of I18N_APPS) {
     const dir = translationsDir(app);
     if (!NodeFS.existsSync(NodePath.join(dir, "en.json"))) continue;
@@ -206,15 +196,9 @@ function regenerateTranslations() {
       .filter((file) => file !== "en.json");
     const before = readJson(NodePath.join(dir, "en.json"));
     // A renamed string's new English text is its old text rebranded; match keys on that.
-    const keyByText = new Map();
-    for (const [variant, translate] of [
-      [brandCli, brandCliTranslation],
-      [brand, brand],
-    ]) {
-      for (const [key, value] of Object.entries(before)) {
-        keyByText.set(JSON.stringify(variant(value)), { key, translate });
-      }
-    }
+    const keyByText = new Map(
+      Object.entries(before).map(([key, value]) => [JSON.stringify(brand(value)), key]),
+    );
     const previous = Object.fromEntries(
       languages.map((file) => [file, readJson(NodePath.join(dir, file))]),
     );
@@ -227,10 +211,8 @@ function regenerateTranslations() {
       const translations = readJson(NodePath.join(dir, file));
       for (const [key, value] of Object.entries(after)) {
         if (key in before) continue;
-        const match = keyByText.get(JSON.stringify(value));
-        if (match && match.key in previous[file]) {
-          translations[key] = match.translate(previous[file][match.key]);
-        }
+        const oldKey = keyByText.get(JSON.stringify(value));
+        if (oldKey && oldKey in previous[file]) translations[key] = brand(previous[file][oldKey]);
       }
       NodeFS.writeFileSync(NodePath.join(dir, file), `${JSON.stringify(translations, null, 2)}\n`);
     }

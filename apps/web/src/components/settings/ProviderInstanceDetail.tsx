@@ -275,7 +275,6 @@ export function ProviderInstanceDetail({
   const missing = showsProblem ? missingProviderProgram(provider, instance.config, m) : null;
   const problemDetail = missing?.detail ?? summary.detail;
   const urlAuthAction = provider?.auth.action;
-  // Ideavo is an account, not a program to configure: its page shows the status and sign-in only.
   const isIdeavo = instance.driver === IDEAVO_DRIVER_KIND;
   const email = provider?.auth.email?.trim();
 
@@ -563,7 +562,7 @@ export function ProviderInstanceDetail({
                   <InlineCodeText>{problem}</InlineCodeText>
                 </p>
               ) : null}
-              {/* Shown where Core can't run it, or its own try did not work. */}
+              {/* Shown where T3 Code can't run it, or its own try did not work. */}
               {advisory.updateCommand && (!canRunUpdate || problem) ? (
                 <ManualCommand command={advisory.updateCommand} name={name} />
               ) : null}

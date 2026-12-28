@@ -1194,13 +1194,6 @@ const SETTINGS_ROWS = [
     releaseChannelOnly: true,
   },
   {
-    id: "cli-command",
-    title: msg("ideavo command"),
-    to: "/settings/about",
-    searchTerms: [msg("cli terminal shell path install command line")],
-    desktopOnly: true,
-  },
-  {
     id: "welcome-page",
     title: msg("Welcome page"),
     to: "/settings/about",
@@ -2019,7 +2012,7 @@ const SETTINGS_SUBSECTIONS = {
   },
   about: {
     title: msg("App"),
-    rows: ["app-version", "update-track", "cli-command", "welcome-page"],
+    rows: ["app-version", "update-track", "welcome-page"],
   },
 } satisfies Record<string, { title: string | Msg; rows: SettingsSearchItemId[] }>;
 

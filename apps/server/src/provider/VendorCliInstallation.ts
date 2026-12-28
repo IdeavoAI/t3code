@@ -64,7 +64,6 @@ export interface VendorCliInstallInput {
   readonly env: NodeJS.ProcessEnv;
   /** Finds a usable CLI, or fails. It runs before the script too, so a usable CLI is never reinstalled. */
   readonly verify?: Effect.Effect<VendorCliExecutable, VendorCliInstallationError>;
-  /** An older CLI counts as missing, so the script runs to replace it; its folder is searched first. */
   readonly minimumVersion?: string;
   readonly fallback?: VendorCliFallback;
 }
@@ -287,8 +286,6 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
     const state = states[driver];
     const name = DISPLAY_NAMES[driver];
     const { minimumVersion } = input;
-    // The script's own folder goes first, so an older CLI earlier on PATH (Homebrew, npm) does not
-    // hide the version it installs. The driver that needs the minimum launches from the same order.
     const env =
       minimumVersion === undefined
         ? input.env

@@ -325,7 +325,6 @@ export function AddProviderInstanceDialog({
   const offersIdeavo = options.some((option) => option.driverKind === IDEAVO_DRIVER_KIND);
 
   const [step, setStep] = useState(0);
-  // Ideavo leads until it's signed in; after that there's nothing to add for it.
   const [choice, setChoice] = useState<Choice>(() => ({
     kind: "provider",
     driver:

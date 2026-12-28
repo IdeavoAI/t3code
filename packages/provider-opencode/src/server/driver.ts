@@ -266,17 +266,9 @@ export type OpenCodeDriverEnv =
   | OpenCodeRuntime.OpenCodeRuntime
   | Path.Path;
 
-/**
- * A provider identity run on the OpenCode runtime. The OpenCode binary, its updates and its
- * protocol stay "opencode"; only the instance's own identity uses `driverKind`.
- */
 export interface OpenCodeDriverIdentity {
   readonly driverKind: ProviderDriverKind;
   readonly metadata: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>["metadata"];
-  /**
-   * Run the OpenCode in the install script's folder ahead of PATH, as setup verified it, so an
-   * older copy elsewhere on PATH does not replace the version this identity needs.
-   */
   readonly preferVendorCliInstall?: boolean;
 }
 
@@ -315,7 +307,6 @@ const createOpenCodeInstance = (
     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
     const digest = yield* Digest.Digest;
     const host = yield* ProviderHost.ProviderHost;
-    // The installer puts `opencode` in `~/.opencode/bin`, which need not be on PATH.
     const instanceEnv = yield* mergeProviderInstanceEnvironment(environment);
     const processEnv = yield* withVendorCliInstallPath(
       instanceEnv,
@@ -333,7 +324,6 @@ const createOpenCodeInstance = (
       accentColor,
       continuationGroupKey: continuationIdentity.continuationKey,
     });
-    // OpenCode's install script puts `opencode` where the default binary path finds it.
     const canInstall = ["", "opencode"].includes(config.binaryPath.trim());
     const stampIdentity = (provider: Parameters<typeof stampInstanceIdentity>[0]) => {
       const stamped = stampInstanceIdentity(provider);

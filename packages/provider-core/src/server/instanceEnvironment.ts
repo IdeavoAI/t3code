@@ -11,10 +11,9 @@ import * as Effect from "effect/Effect";
 import { expandHomeVariable } from "./pathExpansion.ts";
 
 /**
- * Appends the vendor CLI install folders after PATH, so a CLI T3 Code just installed resolves
- * without a restart and never shadows the user's copy; `first` puts one driver's folder ahead
- * instead, for a caller that needs the version its script installs. A PATH-less env stays so.
- * `installEnv` locates the folders when `env` is an overlay.
+ * Appends the vendor CLI install folders after PATH's own entries, so a CLI T3 Code just installed
+ * resolves by name without a restart and never shadows the user's copy. A PATH-less env stays so.
+ * Only for envs that run those CLIs. `installEnv` locates the folders when `env` is an overlay.
  */
 export const withVendorCliInstallPath = Effect.fnUntraced(function* (
   env: NodeJS.ProcessEnv,
